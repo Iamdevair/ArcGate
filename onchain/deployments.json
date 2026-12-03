@@ -1,0 +1,20 @@
+{
+  "network": "Arc Testnet",
+  "chainId": 5042002,
+  "arcStudioAppId": "868cb91d-71d8-475d-8bd3-8493d829495b",
+  "arcStudioUrl": "https://studio.arc.io/app/868cb91d-71d8-475d-8bd3-8493d829495b",
+  "contracts": {
+    "ArcGateVault": {
+      "address": "0xbfb61cf89c1d1c707d8bd565997b3c1ab2d881fc",
+      "txHash": "0x7d48fbb05f669361cd60391295ab9a74a86a4616fd1f074acad7941de7c25d73",
+      "explorerUrl": "https://explorer.testnet.arc.io/address/0xbfb61cf89c1d1c707d8bd565997b3c1ab2d881fc",
+      "deployedAt": "2026-12-03T21:21:50.742Z",
+      "constructorArgs": {
+        "usdc": "0x3600000000000000000000000000000000000000",
+        "treasury": "0x0419a58643Cb9bFA1667FAbf2456E3f36c2fcA62",
+        "settler": "0x0419a58643Cb9bFA1667FAbf2456E3f36c2fcA62"
+      },
+      "testsPassed": 92
+    }
+  }
+}

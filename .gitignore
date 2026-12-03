@@ -5,10 +5,15 @@ out/
 dist/
 build/
 
-# Foundry
+# Foundry & Arc Studio build artifacts
 contracts/out/
 contracts/cache/
 contracts/broadcast/
+onchain/contracts/out/
+onchain/contracts/cache/
+onchain/contracts/broadcast/
+onchain/.arc-studio/
+.arc-studio/
 
 # Env & secrets
 .env
