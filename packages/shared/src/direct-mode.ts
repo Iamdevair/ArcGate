@@ -1,5 +1,5 @@
-import type { SessionJwtPayload, SpendVoucher } from "./types.js";
-import { ARC_TESTNET_CHAIN_ID, ARCGATE_VAULT_ADDRESS } from "./chain.js";
+import type { SessionJwtPayload, SpendVoucher } from "./types";
+import { ARC_TESTNET_CHAIN_ID, ARCGATE_VAULT_ADDRESS } from "./chain";
 
 function toBase64Url(input: Uint8Array | string): string {
   const bytes =
