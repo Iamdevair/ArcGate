@@ -1,0 +1,17 @@
+{
+  "name": "arcgate",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/shared",
+    "apps/gateway",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:gateway": "npm --workspace apps/gateway run dev",
+    "dev:web": "npm --workspace apps/web run dev",
+    "typecheck": "npm --workspace packages/shared run typecheck && npm --workspace apps/gateway run typecheck && npm --workspace apps/web run typecheck",
+    "test": "npm --workspace apps/gateway run test",
+    "build": "npm --workspace packages/shared run typecheck && npm --workspace apps/gateway run build && npm --workspace apps/web run build"
+  }
+}
