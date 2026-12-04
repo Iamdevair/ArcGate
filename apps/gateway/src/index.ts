@@ -159,15 +159,19 @@ const isDirectRun =
 
 if (isDirectRun) {
   loadRootEnv();
-  const port = Number(process.env.GATEWAY_PORT ?? 4020);
+  const port = Number(process.env.PORT ?? process.env.GATEWAY_PORT ?? 4020);
+  const publicOrigin =
+    process.env.PUBLIC_GATEWAY_URL ??
+    process.env.RENDER_EXTERNAL_URL ??
+    `http://localhost:${port}`;
   const persistPath = resolve(process.cwd(), "data/arcgate-store.json");
   const store = new ArcGateStore({ persistPath });
   const app = createApp({
     store,
     seedDemoEndpoint: true,
-    gatewayOrigin: `http://localhost:${port}`,
+    gatewayOrigin: publicOrigin,
   });
   serve({ fetch: app.fetch, port }, (info) => {
-    console.log(`ArcGate Gateway listening on http://localhost:${info.port}`);
+    console.log(`ArcGate Gateway listening on ${publicOrigin} (port ${info.port})`);
   });
 }
