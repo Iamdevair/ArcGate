@@ -16,7 +16,9 @@ import {
 } from "@arcgate/shared";
 
 export const GATEWAY_URL =
-  process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:4020";
+  process.env.NEXT_PUBLIC_GATEWAY_URL ?? "/gateway";
+
+export const DEMO_ORIGIN_URL = "http://localhost:4020";
 
 export const ARC_RPC_URL =
   process.env.NEXT_PUBLIC_ARC_TESTNET_RPC_URL ||

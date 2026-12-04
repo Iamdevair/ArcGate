@@ -19,6 +19,7 @@ import {
 } from "@arcgate/shared";
 import {
   GATEWAY_URL,
+  DEMO_ORIGIN_URL,
   getExplorerTxUrl,
   registerEndpointOnChain,
   withdrawCreatorEarningsOnChain,
@@ -39,7 +40,7 @@ export function CreatorPanel({
 }: CreatorPanelProps) {
   const [slug, setSlug] = useState("lagos-p2p-fx");
   const [name, setName] = useState("Lagos P2P Liquidity Feed");
-  const [originUrl, setOriginUrl] = useState(`${GATEWAY_URL}/mock-origin/fx-rates`);
+  const [originUrl, setOriginUrl] = useState(`${DEMO_ORIGIN_URL}/mock-origin/fx-rates`);
   const [method, setMethod] = useState<HttpMethod>("GET");
   const [priceUsd, setPriceUsd] = useState("0.01");
   const [preflight, setPreflight] = useState<PreflightResult | null>(null);
@@ -155,7 +156,7 @@ export function CreatorPanel({
               onClick={() => {
                 setSlug("lagos-p2p-fx");
                 setName("Lagos P2P Liquidity Feed");
-                setOriginUrl(`${GATEWAY_URL}/mock-origin/fx-rates`);
+                setOriginUrl(`${DEMO_ORIGIN_URL}/mock-origin/fx-rates`);
                 setPreflight(null);
               }}
               className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300 hover:bg-emerald-500/20"
@@ -167,7 +168,7 @@ export function CreatorPanel({
               onClick={() => {
                 setSlug("exposed-origin");
                 setName("Unprotected Origin Test");
-                setOriginUrl(`${GATEWAY_URL}/mock-origin/unprotected`);
+                setOriginUrl(`${DEMO_ORIGIN_URL}/mock-origin/unprotected`);
                 setPreflight(null);
               }}
               className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-rose-300 hover:bg-rose-500/20"
@@ -179,7 +180,7 @@ export function CreatorPanel({
               onClick={() => {
                 setSlug("flaky-origin-500");
                 setName("Flaky 500 Origin ($0 Billing)");
-                setOriginUrl(`${GATEWAY_URL}/mock-origin/error-500`);
+                setOriginUrl(`${DEMO_ORIGIN_URL}/mock-origin/error-500`);
                 setPreflight(null);
               }}
               className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-300 hover:bg-amber-500/20"
