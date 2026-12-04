@@ -11,18 +11,19 @@ import {
   Cpu,
   ExternalLink,
   Globe,
-  KeyRound,
+  Handshake,
   Layers,
   Lock,
   Maximize2,
   MessageSquare,
   Minimize2,
   Moon,
-  Network,
   Play,
   ShieldCheck,
   Sparkles,
   Sun,
+  TrendingUp,
+  XCircle,
   Zap,
 } from "lucide-react";
 import { VAULT_ADDRESS, getExplorerAddressUrl } from "@/lib/arc";
@@ -30,15 +31,15 @@ import { VAULT_ADDRESS, getExplorerAddressUrl } from "@/lib/arc";
 const TOTAL_SLIDES = 9;
 
 const SPEAKER_NOTES: string[] = [
-  "Open strong: ArcGate turns any authenticated API, regional data feed, or private API key into instant pay-per-call USDC income and an MCP tool—live on Circle Arc Testnet.",
-  "Share the real story: Card rails exclude builders across Africa and make $0.01 calls impossible ($0.30 Stripe fee). Even today I needed $0.30 of Claude calls without borrowing a login or buying another $20/mo subscription.",
-  "Point directly to Circle Arc's Request for Builders: ArcGate hits 3 of Arc's 4 official frontiers simultaneously—Agentic Economy, Money with a Mandate, and Global Money / Stablecoin FX.",
-  "Toggle Mode A vs Mode B live on this slide: Serious APIs keep 0ms zero-hop latency via local JWT verification, while anyone else wraps an existing key (like Alchemy) in 0 lines or drops our 4-line gate.",
-  "Highlight the Arc Studio partnership: Built, reviewed across 3 security rounds, and verified with 92 Foundry tests (unit, fuzz, invariant). Mention per-session price snapshotting and ERC-1271 smart wallet readiness.",
-  "These 4 innovations came straight from real stress-testing: Probe 2 blocks HTML pages, Key-in-URL hid our Alchemy RPC key, empty POST proved 2xx-only $0.00 billing live, and apiCatalog learns repeat hosts.",
-  "Explain the 'Less Is More' UX pivot: We threw out dark crypto jargon and rebuilt around plain-English workflows, strict wallet isolation, built-in Circle Testnet Faucet, and human-readable API actions.",
-  "Use these 4 live launch buttons to jump straight into your deployed Weather API, /create, and /try—show 401 Locked -> Create Paid Link -> Pay $0.01 -> Refund -> Delete 4 lines to go public again.",
-  "Close on the business model (atomic 5% Solidity split + Pro SaaS) and the massive Phase 2 unlock: variable token metering for fractional LLM/GPU compute + <500ms Circle Gateway cross-chain top-ups.",
+  "Hi everyone, I'm building ArcGate. In one sentence: ArcGate lets anyone turn an API, data feed, or private tool into a pay-per-use link paid in digital dollars—in under two minutes.",
+  "Two real problems inspired this. First, builders in Nigeria and across emerging markets can't easily use Stripe, and card fees ($0.30+) make charging $0.01 impossible. Second, people and AI assistants shouldn't have to buy fifteen $20/month subscriptions—or borrow a friend's Claude login—just to make a few quick calls.",
+  "Look at what exists today. Stripe is great for $20 subscriptions, not 1-cent micro-calls. API marketplaces trap you in monthly tiers and slow payouts. Raw crypto payment code gives you no spending limits and no easy refunds.",
+  "Here is how ArcGate solves it in 3 simple steps: You paste your link and set a price like $0.01. Callers set a safe spending limit like $1.00. Every successful call pays you in half a second—failed calls are free, and unused money refunds anytime.",
+  "Let me paint 3 real scenarios. A fintech builder in Lagos monetizes live FX rates globally without Stripe. An AI assistant pays $0.01 per lookup inside a safe $1.00 budget. And next, someone needing 5 quick AI prompts pays $0.15 instead of $20/month.",
+  "To be crystal clear on what ArcGate is—and what it is NOT: We are a simple pay-per-call payment layer with built-in safety limits. We are NOT a walled garden—delete 4 lines of code and your link is public and free again anytime.",
+  "This isn't a concept—it's live on the public internet right now. Built with Circle's Arc Studio, verified by 92 automated safety tests, and running live on Arc Testnet. Let me show you live...",
+  "Our business model is simple and aligned with creators: an automatic 5% fee only when creators cash out (they keep 95%), plus a $15–$29/mo Pro tier for custom domains and teams. Next, we unlock cross-chain top-ups and pay-per-prompt AI billing.",
+  "Our commitment is simple: ship real working software, remove every barrier for global builders and AI agents, and focus on real usage over hype. Thank you—I'd love your questions!",
 ];
 
 export default function PitchDeckPage() {
@@ -47,7 +48,6 @@ export default function PitchDeckPage() {
   const [isDarkStage, setIsDarkStage] = useState(true);
   const [showNotes, setShowNotes] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [archTab, setArchTab] = useState<"direct" | "proxy">("proxy");
 
   const goNext = useCallback(() => {
     setDir("next");
@@ -124,7 +124,6 @@ export default function PitchDeckPage() {
           isDarkStage ? "bg-cyan-500/20" : "bg-indigo-300/30"
         }`}
       />
-      {/* Flickering Diagonal Prism Spotlight */}
       <div
         aria-hidden="true"
         className={`animate-strobe pointer-events-none fixed left-1/2 top-0 h-[62vh] w-[72vw] -translate-x-1/2 rounded-full blur-[110px] ${
@@ -133,7 +132,6 @@ export default function PitchDeckPage() {
             : "bg-gradient-to-b from-blue-300/25 via-cyan-200/10 to-transparent"
         }`}
       />
-      {/* Subtle Optical Grid */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 opacity-30"
@@ -162,7 +160,7 @@ export default function PitchDeckPage() {
           <div className="flex items-center gap-2">
             <span className="animate-flicker inline-flex h-2.5 w-2.5 rounded-full bg-sky-400" />
             <span className="font-display text-sm font-bold tracking-tight">
-              ArcGate · Dec 5 Live Build Pitch
+              ArcGate · Investor Pitch
             </span>
           </div>
         </div>
@@ -174,7 +172,7 @@ export default function PitchDeckPage() {
           <button
             type="button"
             onClick={() => setShowNotes((v) => !v)}
-            title="Toggle speaker notes (N)"
+            title="Toggle speaker script (N)"
             className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
               showNotes
                 ? "bg-sky-500 text-slate-950"
@@ -184,7 +182,7 @@ export default function PitchDeckPage() {
             }`}
           >
             <MessageSquare className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Notes</span>
+            <span className="hidden sm:inline">Speaker Script</span>
           </button>
           <button
             type="button"
@@ -223,7 +221,6 @@ export default function PitchDeckPage() {
           {/* ==================== SLIDE 1: COVER ==================== */}
           {slide === 0 && (
             <div className="relative mx-auto max-w-5xl text-center">
-              {/* Flickering Optical Arc Emblem */}
               <div className="relative mx-auto mb-8 flex h-24 w-24 items-center justify-center">
                 <span className="animate-halo absolute inset-0 rounded-3xl border border-sky-400/50" />
                 <span
@@ -235,9 +232,9 @@ export default function PitchDeckPage() {
                 </div>
               </div>
 
-              <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/35 bg-sky-500/10 px-4 py-1.5 font-mono text-xs font-semibold text-sky-300">
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/35 bg-sky-500/10 px-4 py-1.5 text-xs font-semibold text-sky-300">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-                LIVE ON CIRCLE ARC TESTNET · BUILT WITH ARC STUDIO
+                Live on Circle’s Arc Network · Built With Arc Studio
               </div>
 
               <h1
@@ -249,20 +246,22 @@ export default function PitchDeckPage() {
               >
                 ArcGate
               </h1>
-              <p className={`mx-auto mt-5 max-w-3xl text-xl font-medium sm:text-2xl ${mutedText}`}>
-                Turn any API, regional data feed, or private key into{" "}
+              <p
+                className={`mx-auto mt-5 max-w-3xl text-xl font-medium sm:text-2xl ${mutedText}`}
+              >
+                Turn any online service, data feed, or private API into{" "}
                 <span className={isDarkStage ? "text-white" : "text-slate-900"}>
-                  instant pay-per-call USDC income
-                </span>{" "}
-                and an MCP tool for AI agents.
+                  instant pay-per-use digital dollar income
+                </span>
+                —for people and AI assistants.
               </p>
 
               <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
-                  { k: "Finality", v: "~0.5s Arc" },
-                  { k: "Vault Tests", v: "92 / 92 Pass" },
-                  { k: "Protocol Split", v: "95% / 5%" },
-                  { k: "Agent Ready", v: "x402 + MCP" },
+                  { k: "Payment Speed", v: "0.5 Seconds" },
+                  { k: "Price Per Call", v: "From $0.01" },
+                  { k: "Creator Keeps", v: "95% Instant" },
+                  { k: "Setup Time", v: "Under 2 Mins" },
                 ].map((m) => (
                   <div key={m.k} className={`rounded-2xl p-4 ${cardClass}`}>
                     <div className={`text-[11px] font-medium ${mutedText}`}>{m.k}</div>
@@ -279,11 +278,11 @@ export default function PitchDeckPage() {
           {slide === 1 && (
             <div className="space-y-7">
               <div>
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-rose-400">
+                <span className="text-xs font-bold uppercase tracking-widest text-rose-400">
                   01 · The Problem
                 </span>
                 <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  Micro-monetization is broken for both humans &amp; AI agents.
+                  Paying a few cents online is still broken.
                 </h2>
               </div>
 
@@ -293,12 +292,12 @@ export default function PitchDeckPage() {
                     <Globe className="h-5 w-5" />
                   </div>
                   <h3 className="mt-4 font-display text-xl font-bold">
-                    Card Rails Fail Global Builders
+                    Global Builders Are Locked Out
                   </h3>
                   <p className={`mt-2 text-sm leading-relaxed ${mutedText}`}>
-                    Builders in Nigeria &amp; the Global South can’t easily access Stripe
-                    metered billing—and card fees (<code>$0.30 + 2.9%</code>) make{" "}
-                    <code>$0.01</code> API calls mathematically impossible.
+                    Developers in Nigeria and across emerging markets struggle to access
+                    Stripe. Even where cards work, a <strong>$0.30 card fee</strong> makes
+                    charging <strong>$0.01</strong> for a single data call impossible.
                   </p>
                 </div>
 
@@ -307,12 +306,12 @@ export default function PitchDeckPage() {
                     <Bot className="h-5 w-5" />
                   </div>
                   <h3 className="mt-4 font-display text-xl font-bold">
-                    Subscription Fatigue &amp; Agent Friction
+                    Subscription Overload
                   </h3>
                   <p className={`mt-2 text-sm leading-relaxed ${mutedText}`}>
-                    AI agents can’t hold credit cards, and builders shouldn’t buy fifteen{" "}
-                    <code>$20/mo</code> plans (or borrow a friend’s Claude login!) just
-                    to make 10 API calls.
+                    People shouldn’t have to pay <strong>$20/month</strong> for 15
+                    separate tools—or borrow a friend’s Claude login—just to make 5 quick
+                    requests. And AI assistants can’t hold credit cards at all.
                   </p>
                 </div>
 
@@ -321,11 +320,12 @@ export default function PitchDeckPage() {
                     <Lock className="h-5 w-5" />
                   </div>
                   <h3 className="mt-4 font-display text-xl font-bold">
-                    Raw x402 Is Just a Protocol
+                    No Safe Spending Limits
                   </h3>
                   <p className={`mt-2 text-sm leading-relaxed ${mutedText}`}>
-                    Teams still have to build spend caps, origin bypass protection,
-                    2xx-only fairness, signed receipts, and MCP tooling from scratch.
+                    If you give an AI assistant or third-party app open access to your
+                    payment method, a single bug or infinite loop can drain your account
+                    in minutes.
                   </p>
                 </div>
               </div>
@@ -333,23 +333,23 @@ export default function PitchDeckPage() {
               {/* Animated Fee Comparison Bar */}
               <div className={`rounded-3xl p-6 ${cardClass}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-                  <span>Cost to settle a $0.01 API call</span>
-                  <span className="font-mono text-sky-400">750× cheaper on Circle Arc</span>
+                  <span>What it costs to process a $0.01 call</span>
+                  <span className="text-sky-400">Over 700× cheaper with ArcGate</span>
                 </div>
                 <div className="mt-4 space-y-3">
                   <div>
-                    <div className="mb-1 flex justify-between font-mono text-xs text-rose-300">
-                      <span>Stripe / Card Rails</span>
-                      <span>$0.3003 fee (3,003% of call value)</span>
+                    <div className="mb-1 flex justify-between text-xs text-rose-300">
+                      <span>Credit Cards &amp; Stripe</span>
+                      <span>$0.30 fee (30× more than the call itself!)</span>
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                       <div className="h-full w-full rounded-full bg-gradient-to-r from-rose-500 to-orange-400" />
                     </div>
                   </div>
                   <div>
-                    <div className="mb-1 flex justify-between font-mono text-xs text-emerald-300">
-                      <span>ArcGate on Circle Arc (Pre-Funded Session)</span>
-                      <span>~$0.0004 native USDC gas · 0.5s finality</span>
+                    <div className="mb-1 flex justify-between text-xs text-emerald-300">
+                      <span>ArcGate (Digital Dollars on Arc)</span>
+                      <span>Less than $0.001 · Settles in 0.5 seconds</span>
                     </div>
                     <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                       <div className="h-full w-[4%] animate-pulse rounded-full bg-gradient-to-r from-emerald-400 to-sky-400" />
@@ -360,117 +360,86 @@ export default function PitchDeckPage() {
             </div>
           )}
 
-          {/* ==================== SLIDE 3: WHY ARC ==================== */}
+          {/* ==================== SLIDE 3: EXISTING SOLUTIONS ==================== */}
           {slide === 2 && (
-            <div className="space-y-7">
+            <div className="space-y-6">
               <div>
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-sky-400">
-                  02 · Ecosystem Fit
+                <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+                  02 · Existing Solutions
                 </span>
                 <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  Built natively for 3 of Arc’s 4 official frontiers.
+                  Why current options don’t solve this.
                 </h2>
               </div>
 
               <div className="grid gap-5 md:grid-cols-3">
                 {[
                   {
-                    icon: Bot,
-                    tag: "Frontier #2",
-                    title: "The Agentic Economy",
-                    desc: "Pay-per-call USDC settlement and Streamable HTTP MCP gateway so autonomous agents discover and pay tools out of the box.",
-                    color: "text-sky-400 bg-sky-500/15",
+                    name: "Stripe & Card Billing",
+                    good: "Great for $20/month SaaS subscriptions in the US & Europe.",
+                    bad: "Unavailable in many countries, $0.30 minimum fee kills micro-calls, and AI assistants cannot use credit cards.",
                   },
                   {
-                    icon: KeyRound,
-                    tag: "Frontier #4",
-                    title: "Money With a Mandate",
-                    desc: "Scoped per-tool session keys locked on-chain with hard USDC caps and expiry. Bounded blast radius for autonomous agents.",
-                    color: "text-violet-400 bg-violet-500/15",
+                    name: "Traditional API Marketplaces",
+                    good: "Offer a catalog of APIs under one account.",
+                    bad: "Lock creators into monthly plans, take 20%+ cuts, delay payouts for weeks, and weren't designed for AI agents.",
                   },
                   {
-                    icon: Coins,
-                    tag: "Frontier #1",
-                    title: "Global Money & Regional Data",
-                    desc: "Monetize exclusive Global South data—Lagos parallel FX, NIP bank routing, agri-weather—globally in USDC without Stripe.",
-                    color: "text-emerald-400 bg-emerald-500/15",
+                    name: "Raw Crypto Payment Tools",
+                    good: "Allow direct wallet-to-wallet payments.",
+                    bad: "Too technical for normal builders—no built-in spending caps, no automatic check for open links, and no free-on-error protection.",
                   },
-                ].map((f) => (
-                  <div key={f.title} className={`relative overflow-hidden rounded-3xl p-7 ${cardClass}`}>
-                    <div className="animate-scan pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-sky-400/10 to-transparent" />
-                    <div className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${f.color}`}>
-                      <f.icon className="h-5 w-5" />
+                ].map((alt) => (
+                  <div key={alt.name} className={`rounded-3xl p-7 ${cardClass}`}>
+                    <h3 className="font-display text-xl font-bold">{alt.name}</h3>
+                    <div className="mt-4 rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-3.5 text-xs">
+                      <span className="font-bold text-emerald-400">Works for: </span>
+                      <span className={mutedText}>{alt.good}</span>
                     </div>
-                    <div className="mt-4 font-mono text-xs font-bold text-sky-400">{f.tag}</div>
-                    <h3 className="mt-1 font-display text-2xl font-bold">{f.title}</h3>
-                    <p className={`mt-2.5 text-sm leading-relaxed ${mutedText}`}>{f.desc}</p>
+                    <div className="mt-3 rounded-2xl border border-rose-400/20 bg-rose-500/10 p-3.5 text-xs">
+                      <span className="font-bold text-rose-400">Where it breaks: </span>
+                      <span className={mutedText}>{alt.bad}</span>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* ==================== SLIDE 4: DUAL-MODE ARCHITECTURE ==================== */}
+          {/* ==================== SLIDE 4: OUR SOLUTION ==================== */}
           {slide === 3 && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <span className="font-mono text-xs font-bold uppercase tracking-widest text-sky-400">
-                    03 · Architecture
-                  </span>
-                  <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                    Dual-Mode: Zero-Hop Speed + Zero-Code Setup.
-                  </h2>
-                </div>
-
-                <div className={`inline-flex rounded-2xl p-1 ${subtleBox}`}>
-                  <button
-                    type="button"
-                    onClick={() => setArchTab("proxy")}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                      archTab === "proxy"
-                        ? "bg-sky-500 text-slate-950"
-                        : `${mutedText} hover:text-white`
-                    }`}
-                  >
-                    Mode B · Edge Proxy (Live)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setArchTab("direct")}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                      archTab === "direct"
-                        ? "bg-sky-500 text-slate-950"
-                        : `${mutedText} hover:text-white`
-                    }`}
-                  >
-                    Mode A · 0ms Direct JWT
-                  </button>
-                </div>
+            <div className="space-y-7">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-sky-400">
+                  03 · Our Solution
+                </span>
+                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+                  How ArcGate works in 3 simple steps.
+                </h2>
               </div>
 
               {/* Animated Optical Pipeline */}
               <div className={`relative rounded-3xl p-8 ${cardClass}`}>
-                <div className="relative grid items-center gap-5 md:grid-cols-4">
+                <div className="relative grid items-center gap-6 md:grid-cols-3">
                   <svg
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 top-1/2 hidden h-10 w-full -translate-y-1/2 md:block"
-                    viewBox="0 0 1000 40"
+                    viewBox="0 0 900 40"
                     preserveAspectRatio="none"
                   >
                     <line
-                      x1="80"
+                      x1="120"
                       y1="20"
-                      x2="920"
+                      x2="780"
                       y2="20"
-                      stroke="rgba(56,189,248,0.2)"
+                      stroke="rgba(56,189,248,0.22)"
                       strokeWidth="2"
                       strokeDasharray="6 6"
                     />
                     <line
-                      x1="80"
+                      x1="120"
                       y1="20"
-                      x2="920"
+                      x2="780"
                       y2="20"
                       stroke="#38bdf8"
                       strokeWidth="3.5"
@@ -481,45 +450,34 @@ export default function PitchDeckPage() {
 
                   {[
                     {
-                      step: "01",
-                      title: "Caller / AI Agent",
-                      desc: "Holds scoped $1.00 sub-key (HTTP or MCP)",
+                      step: "Step 1",
+                      title: "Creator Adds Their Link",
+                      desc: "Paste your API link and set a price (like $0.01). ArcGate automatically checks that it's protected and gives you a brand-new paid link.",
                     },
                     {
-                      step: "02",
-                      title: archTab === "proxy" ? "ArcGate Edge Proxy" : "0ms Local JWT Check",
-                      desc:
-                        archTab === "proxy"
-                          ? "Checks cap, injects private key, emits x402"
-                          : "Creator verifies HS256 JWT offline in 0ms",
+                      step: "Step 2",
+                      title: "Caller Sets a Safe Budget",
+                      desc: "A user or AI assistant locks a small spending limit (like $1.00 in digital dollars). Even if a bot loops, it can never spend more than that limit.",
                     },
                     {
-                      step: "03",
-                      title: "Creator Origin",
-                      desc:
-                        archTab === "proxy"
-                          ? "4-line gate OR wrapped API key (Alchemy)"
-                          : "Zero proxy hop · full creator SLA",
-                    },
-                    {
-                      step: "04",
-                      title: "ArcGateVault.sol",
-                      desc: "2xx-only settle · 95/5 split · 0.5s finality",
+                      step: "Step 3",
+                      title: "Instant Pay & Zero Risk",
+                      desc: "Every successful call pays the creator in half a second. If a call fails, the caller pays $0.00—and unused money refunds anytime.",
                     },
                   ].map((node) => (
                     <div
                       key={node.step}
-                      className={`relative z-10 rounded-2xl p-5 ${
+                      className={`relative z-10 rounded-2xl p-6 ${
                         isDarkStage
                           ? "border border-white/15 bg-[#080F20]/95"
                           : "border border-blue-100 bg-white/95 shadow-sm"
                       }`}
                     >
-                      <span className="font-mono text-xs font-bold text-sky-400">
+                      <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
                         {node.step}
                       </span>
-                      <div className="mt-2 font-display text-lg font-bold">{node.title}</div>
-                      <p className={`mt-1 text-xs leading-relaxed ${mutedText}`}>{node.desc}</p>
+                      <div className="mt-2 font-display text-xl font-bold">{node.title}</div>
+                      <p className={`mt-2 text-sm leading-relaxed ${mutedText}`}>{node.desc}</p>
                     </div>
                   ))}
                 </div>
@@ -527,210 +485,194 @@ export default function PitchDeckPage() {
             </div>
           )}
 
-          {/* ==================== SLIDE 5: SMART CONTRACT & ARC STUDIO ==================== */}
+          {/* ==================== SLIDE 5: REAL-WORLD USE CASES ==================== */}
           {slide === 4 && (
+            <div className="space-y-6">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
+                  04 · Real-World Scenarios
+                </span>
+                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+                  Who benefits from ArcGate right away?
+                </h2>
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-3">
+                {[
+                  {
+                    icon: Globe,
+                    who: "Scenario 1 · Local Data Creator",
+                    title: "The Lagos Fintech Builder",
+                    story:
+                      "Chidi builds a live Nigerian exchange-rate & bank-lookup feed. He can’t use Stripe—so he pastes his link on ArcGate in 2 minutes. Global apps now pay him $0.01 per request straight in digital dollars.",
+                    accent: "text-emerald-400 bg-emerald-500/15",
+                  },
+                  {
+                    icon: Bot,
+                    who: "Scenario 2 · Autonomous AI Assistant",
+                    title: "The Research & Trading Bot",
+                    story:
+                      "An AI assistant needs live weather, FX, and blockchain data to complete a task. Its owner gives it a $1.00 ArcGate budget. The bot makes 12 calls for $0.12 and instantly refunds the remaining $0.88.",
+                    accent: "text-sky-400 bg-sky-500/15",
+                  },
+                  {
+                    icon: Cpu,
+                    who: "Scenario 3 · Pay-Per-Prompt AI (Next)",
+                    title: "No More Borrowing Logins",
+                    story:
+                      "A student needs 6 quick prompts from a premium AI model to finish a project. Instead of paying $20/month or borrowing a friend’s account, they deposit $1.00, spend $0.18, and take back $0.82.",
+                    accent: "text-violet-400 bg-violet-500/15",
+                  },
+                ].map((s) => (
+                  <div key={s.title} className={`rounded-3xl p-7 ${cardClass}`}>
+                    <div className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${s.accent}`}>
+                      <s.icon className="h-5 w-5" />
+                    </div>
+                    <div className="mt-4 text-xs font-bold text-sky-400">{s.who}</div>
+                    <h3 className="mt-1 font-display text-xl font-bold">{s.title}</h3>
+                    <p className={`mt-3 text-sm leading-relaxed ${mutedText}`}>{s.story}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== SLIDE 6: WHAT ARCGATE IS & IS NOT ==================== */}
+          {slide === 5 && (
+            <div className="space-y-7">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-violet-400">
+                  05 · Clear Boundaries
+                </span>
+                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+                  What ArcGate IS — and what it is NOT.
+                </h2>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className={`rounded-3xl border border-emerald-400/35 p-7 ${cardClass}`}>
+                  <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-emerald-400">
+                    <CheckCircle2 className="h-5 w-5" />
+                    What ArcGate IS
+                  </div>
+                  <ul className="mt-5 space-y-4 text-sm">
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <span>
+                        <strong>A pay-per-use payment gate</strong> that works with any
+                        API or private key in under 2 minutes.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <span>
+                        <strong>A safety vault for both sides:</strong> creators get
+                        guaranteed payment, and callers get hard spending caps + instant
+                        refunds.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <span>
+                        <strong>AI-ready out of the box:</strong> every link works for
+                        both normal apps and AI assistants like Claude &amp; Cursor.
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className={`rounded-3xl border border-rose-400/30 p-7 ${cardClass}`}>
+                  <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-rose-400">
+                    <XCircle className="h-5 w-5" />
+                    What ArcGate Is NOT
+                  </div>
+                  <ul className={`mt-5 space-y-4 text-sm ${mutedText}`}>
+                    <li className="flex items-start gap-2.5">
+                      <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                      <span>
+                        <strong>Not a lock-in platform:</strong> creators own their
+                        servers. Delete 4 lines of code and your link is public and free
+                        again anytime.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                      <span>
+                        <strong>Not a custodian holding your money:</strong> funds sit in
+                        an audited digital vault on Arc—ArcGate cannot run off with user
+                        balances.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                      <span>
+                        <strong>Not another empty marketplace:</strong> works directly via
+                        shareable links for your existing users and AI agents.
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== SLIDE 7: LIVE PROOF & DEMO ==================== */}
+          {slide === 6 && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <span className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-400">
-                    04 · On-Chain Core (Built With Arc Studio)
+                  <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
+                    06 · Live Today (Not Just Slides)
                   </span>
                   <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                    ArcGateVault.sol — 92 Foundry tests, 3 review rounds.
+                    Built, verified, and live on the public internet.
                   </h2>
                 </div>
                 <a
                   href={getExplorerAddressUrl(VAULT_ADDRESS)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 font-mono text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
                 >
-                  {VAULT_ADDRESS.slice(0, 10)}...{VAULT_ADDRESS.slice(-6)}
+                  <ShieldCheck className="h-4 w-4" />
+                  View Live Vault on Arc
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
-              </div>
-
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {[
-                  {
-                    title: "Per-Session Price Snapshot",
-                    desc: "Locks pricePerCall at session creation (+ maxPricePerCall guard) so creators can never hike prices mid-session.",
-                  },
-                  {
-                    title: "Isolated Per-Link Escrow",
-                    desc: "Each mandate locks a strict USDC ceiling per tool—protecting creators from rug pulls and buyers from looping agents.",
-                  },
-                  {
-                    title: "EOA + ERC-1271 Vouchers",
-                    desc: "SignatureChecker supports both MetaMask EOAs and smart accounts / Circle Agent Wallets for EIP-712 cumulative vouchers.",
-                  },
-                  {
-                    title: "Ownable2Step + SafeERC20",
-                    desc: "Two-step ownership transfer with renounceOwnership disabled, CEI pattern, and ReentrancyGuard throughout.",
-                  },
-                  {
-                    title: "Atomic 95% / 5% Split",
-                    desc: "withdrawCreatorEarnings() atomically pays 95% USDC to the creator and 5% to the ArcGate Treasury in one tx.",
-                  },
-                  {
-                    title: "Instant 0.5s Buyer Refunds",
-                    desc: "Buyers reclaim 100% of unspent USDC anytime via refundSession() with Arc’s sub-second deterministic finality.",
-                  },
-                ].map((item) => (
-                  <div key={item.title} className={`rounded-2xl p-5 ${cardClass}`}>
-                    <div className="flex items-center gap-2 font-display text-base font-bold text-emerald-400">
-                      <ShieldCheck className="h-4 w-4 shrink-0" />
-                      {item.title}
-                    </div>
-                    <p className={`mt-2 text-xs leading-relaxed ${mutedText}`}>{item.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SLIDE 6: BACKEND BREAKTHROUGHS ==================== */}
-          {slide === 5 && (
-            <div className="space-y-6">
-              <div>
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-sky-400">
-                  05 · Engineering Decisions From Real Dogfooding
-                </span>
-                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  Four real breakthroughs we built by breaking our own app.
-                </h2>
-              </div>
-
-              <div className="grid gap-5 md:grid-cols-2">
-                {[
-                  {
-                    num: "01",
-                    title: "2-Step Origin-Lock & HTML Blocker",
-                    desc: "Probe 1 fails closed if a URL responds 200 OK without auth. Probe 2 tests with the creator’s key, blocks HTML webpages, and supports Key-in-URL wrapping (proven live on Alchemy RPC!).",
-                  },
-                  {
-                    num: "02",
-                    title: "2xx-Only Billing Proven Live",
-                    desc: "When an empty POST to Alchemy returned HTTP 400, ArcGate charged $0.00, preserved 100% of the buyer’s $1.00 ring, and emitted a signed non-billable receipt.",
-                  },
-                  {
-                    num: "03",
-                    title: "Self-Learning apiCatalog & Auto-Detect",
-                    desc: "Callers shouldn't guess JSON-RPC payloads. POST /api/discover probes new URLs, indexes verified hosts into apiCatalog, and auto-fills working examples & action dropdowns.",
-                  },
-                  {
-                    num: "04",
-                    title: "Zero Lock-In Off-Ramp",
-                    desc: "Want to make an API free/public again? Delete the 4-line gate and redeploy. Proven live on our standalone Vercel demo APIs.",
-                  },
-                ].map((b) => (
-                  <div key={b.num} className={`rounded-3xl p-6 ${cardClass}`}>
-                    <span className="font-mono text-xs font-bold text-sky-400">{b.num}</span>
-                    <h3 className="mt-1.5 font-display text-xl font-bold">{b.title}</h3>
-                    <p className={`mt-2 text-sm leading-relaxed ${mutedText}`}>{b.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SLIDE 7: THE UX PIVOT ==================== */}
-          {slide === 6 && (
-            <div className="space-y-7">
-              <div>
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-violet-400">
-                  06 · Product Craft ("Less Is More")
-                </span>
-                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  Built for humans first, not just smart-contract engineers.
-                </h2>
-              </div>
-
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className={`rounded-3xl p-7 ${cardClass}`}>
-                  <div className="font-mono text-xs font-bold uppercase text-rose-400">
-                    What We Cut Out
-                  </div>
-                  <ul className={`mt-4 space-y-3 text-sm ${mutedText}`}>
-                    <li>✕ Intimidating dark jargon (&ldquo;Mint Bounded Mandate&rdquo;)</li>
-                    <li>✕ Raw JSON walls dumped on non-technical callers</li>
-                    <li>✕ Demo links leaking into connected user wallets</li>
-                    <li>✕ Hanging MetaMask prompts on $0.00 gas balances</li>
-                  </ul>
-                </div>
-
-                <div className={`rounded-3xl border border-sky-400/35 p-7 ${cardClass}`}>
-                  <div className="font-mono text-xs font-bold uppercase text-emerald-400">
-                    What We Shipped Instead
-                  </div>
-                  <ul className="mt-4 space-y-3 text-sm">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      Bright full-screen 3-page journey (/ , /create , /try)
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      Strict Demo Sandbox vs. Personal Wallet isolation
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      Built-in Circle Faucet + live animated -$1.00 / +$0.99 deltas
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      Human-readable metric cards &amp; 1-click AI Agent modal
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ==================== SLIDE 8: LIVE DEMO LAUNCHPAD ==================== */}
-          {slide === 7 && (
-            <div className="space-y-6">
-              <div>
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-emerald-400">
-                  07 · Live Production Demo
-                </span>
-                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
-                  Everything is live on the public internet right now.
-                </h2>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
                 {[
                   {
-                    step: "Step 1 · Verify Origin Lock",
-                    title: "Direct Call Blocked (401)",
-                    desc: "Open our standalone Vercel Weather API directly — returns 401 Locked without ArcGate.",
+                    step: "Live Demo 1",
+                    title: "See a Protected API Blocked Directly",
+                    desc: "Open our live Weather API without ArcGate — it immediately blocks free direct access.",
                     href: "https://arcgate-demo-agri-weather.vercel.app/api/weather",
                     external: true,
                     cta: "Open Live API",
                   },
                   {
-                    step: "Step 2 · Creator Flow",
-                    title: "Generate Paid Link & Test Before/After",
-                    desc: "Paste the locked API or Alchemy RPC on /create, run 2-step check, and test Without vs. With ArcGate.",
+                    step: "Live Demo 2",
+                    title: "Create a Paid Link & Test Before vs. After",
+                    desc: "Add the Weather API or a private Alchemy key on /create, verify it automatically, and test both links side-by-side.",
                     href: "/create",
                     external: false,
-                    cta: "Open /create",
+                    cta: "Open Create Page",
                   },
                   {
-                    step: "Step 3 · Buyer & MCP Flow",
-                    title: "Fund $1.00, Pay $0.01 & Refund",
-                    desc: "Watch live Arc Testnet USDC debit, call via HTTP or MCP AI Assistant, then instant-refund unused funds.",
+                    step: "Live Demo 3",
+                    title: "Set a $1 Budget, Pay $0.01 & Refund",
+                    desc: "Fund a safe budget, watch your live balance update, call as an AI assistant, and refund unused dollars in 0.5 seconds.",
                     href: "/try",
                     external: false,
-                    cta: "Open /try",
+                    cta: "Open Try & Pay",
                   },
                   {
-                    step: "Step 4 · Developer Docs",
-                    title: "2-Minute Integration Guide",
-                    desc: "Copy-paste 4-line gates for Next.js, Vercel JS, Express, and FastAPI—or delete them to go public again.",
+                    step: "Live Demo 4",
+                    title: "2-Minute Developer Guide",
+                    desc: "See the exact 4 lines a developer adds to lock a link—or removes to go back to free.",
                     href: "/docs",
                     external: false,
-                    cta: "Open /docs",
+                    cta: "Open Docs",
                   },
                 ].map((d) => (
                   <div
@@ -738,9 +680,7 @@ export default function PitchDeckPage() {
                     className={`flex flex-col justify-between rounded-3xl p-6 ${cardClass}`}
                   >
                     <div>
-                      <span className="font-mono text-xs font-bold text-sky-400">
-                        {d.step}
-                      </span>
+                      <span className="text-xs font-bold text-sky-400">{d.step}</span>
                       <h3 className="mt-1.5 font-display text-xl font-bold">{d.title}</h3>
                       <p className={`mt-2 text-xs leading-relaxed ${mutedText}`}>{d.desc}</p>
                     </div>
@@ -774,79 +714,132 @@ export default function PitchDeckPage() {
             </div>
           )}
 
-          {/* ==================== SLIDE 9: ROADMAP & VISION ==================== */}
-          {slide === 8 && (
-            <div className="space-y-7 text-center">
+          {/* ==================== SLIDE 8: REVENUE MODEL & FUTURE PROSPECTS ==================== */}
+          {slide === 7 && (
+            <div className="space-y-7">
               <div>
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-sky-400">
-                  08 · Business Model &amp; What’s Next
+                <span className="text-xs font-bold uppercase tracking-widest text-sky-400">
+                  07 · Business Model &amp; Future Prospects
                 </span>
-                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-6xl">
-                  The payment rail for fractional AI &amp; global APIs.
+                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+                  Simple revenue today. Massive AI upside tomorrow.
                 </h2>
               </div>
 
-              <div className="mx-auto grid max-w-5xl gap-4 text-left md:grid-cols-3">
-                <div className={`rounded-3xl p-6 ${cardClass}`}>
-                  <Zap className="h-5 w-5 text-sky-400" />
-                  <div className="mt-3 font-mono text-xs font-bold text-sky-400">Phase 1 · Q1 2027</div>
-                  <h3 className="mt-1 font-display text-lg font-bold">
-                    Cross-Chain Circle Gateway
-                  </h3>
-                  <p className={`mt-1.5 text-xs leading-relaxed ${mutedText}`}>
-                    &lt;500ms USDC top-ups from Base, Arbitrum, Solana &amp; ETH + 1-line
-                    Next/Express/FastAPI SDKs + autonomous Circle Agent Wallets.
-                  </p>
+              <div className="grid gap-5 md:grid-cols-2">
+                <div className={`rounded-3xl p-7 ${cardClass}`}>
+                  <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
+                    <Coins className="h-5 w-5" />
+                    How ArcGate Makes Money
+                  </div>
+                  <div className="mt-5 space-y-4">
+                    <div className={`rounded-2xl p-4 ${subtleBox}`}>
+                      <div className="font-display text-lg font-bold">
+                        1. Automatic 5% Success Fee
+                      </div>
+                      <p className={`mt-1 text-xs leading-relaxed ${mutedText}`}>
+                        We only earn when creators earn. When a creator cashes out, our
+                        vault automatically sends <strong>95% to the creator</strong> and{" "}
+                        <strong>5% to ArcGate</strong>.
+                      </p>
+                    </div>
+                    <div className={`rounded-2xl p-4 ${subtleBox}`}>
+                      <div className="font-display text-lg font-bold">
+                        2. Pro Business Tier ($15–$29/mo)
+                      </div>
+                      <p className={`mt-1 text-xs leading-relaxed ${mutedText}`}>
+                        Custom branded links (<code>api.yourcompany.com</code>), team
+                        dashboards, analytics, and priority routing.
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className={`rounded-3xl p-6 ${cardClass}`}>
-                  <Cpu className="h-5 w-5 text-violet-400" />
-                  <div className="mt-3 font-mono text-xs font-bold text-violet-400">Phase 2 · Q2 2027</div>
-                  <h3 className="mt-1 font-display text-lg font-bold">
-                    Variable Token &amp; LLM Metering
-                  </h3>
-                  <p className={`mt-1.5 text-xs leading-relaxed ${mutedText}`}>
-                    Pre-auth ceiling + exact post-call token billing &amp; SSE streaming—
-                    unlocking pay-per-prompt Claude, LLM &amp; GPU access without subscriptions.
-                  </p>
+                <div className={`rounded-3xl p-7 ${cardClass}`}>
+                  <div className="flex items-center gap-2 text-sm font-bold text-violet-400">
+                    <TrendingUp className="h-5 w-5" />
+                    Where We Grow Next
+                  </div>
+                  <div className="mt-5 space-y-3.5 text-sm">
+                    <div className="flex items-start gap-3">
+                      <Zap className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+                      <div>
+                        <strong>Pay From Any Network:</strong> Instant top-ups from Base,
+                        Arbitrum, Ethereum, or Solana in under half a second.
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <Cpu className="mt-0.5 h-4 w-4 shrink-0 text-violet-400" />
+                      <div>
+                        <strong>Pay-Per-Prompt AI Access:</strong> Exact usage billing for
+                        AI models &amp; compute—ending subscription fatigue globally.
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <Bot className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <div>
+                        <strong>AI-to-AI Commerce:</strong> Autonomous assistants hiring
+                        and paying specialized tools on Arc Mainnet 24/7.
+                      </div>
+                    </div>
+                  </div>
                 </div>
+              </div>
+            </div>
+          )}
 
-                <div className={`rounded-3xl p-6 ${cardClass}`}>
-                  <Network className="h-5 w-5 text-emerald-400" />
-                  <div className="mt-3 font-mono text-xs font-bold text-emerald-400">Revenue &amp; Scale</div>
-                  <h3 className="mt-1 font-display text-lg font-bold">
-                    5% Protocol Split + Pro SaaS
-                  </h3>
-                  <p className={`mt-1.5 text-xs leading-relaxed ${mutedText}`}>
-                    Atomic 5% on-chain fee in Solidity + $15–$29/mo Pro teams tier,
-                    scaling to Arc Mainnet &amp; autonomous Agent-to-Agent commerce.
-                  </p>
-                </div>
+          {/* ==================== SLIDE 9: COMMITMENT & CLOSING ==================== */}
+          {slide === 8 && (
+            <div className="mx-auto max-w-4xl space-y-8 text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-400 text-white shadow-xl shadow-sky-500/30">
+                <Handshake className="h-8 w-8" />
+              </div>
+
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-sky-400">
+                  08 · Our Commitment
+                </span>
+                <h2 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-6xl">
+                  Built fast. Shipped live. Ready to scale.
+                </h2>
+              </div>
+
+              <div className="grid gap-4 text-left sm:grid-cols-3">
+                {[
+                  {
+                    title: "Real Execution",
+                    desc: "Audited vault contract (92 passing tests), live gateway, live AI integration, and public demo APIs already running today.",
+                  },
+                  {
+                    title: "Zero-Friction Focus",
+                    desc: "Committed to keeping ArcGate simple enough for any builder—from Lagos to San Francisco—to start earning in 2 minutes.",
+                  },
+                  {
+                    title: "Built for Real Usage",
+                    desc: "Next goal: onboard our first 20 exclusive regional data & AI tool creators and launch on Arc Mainnet.",
+                  },
+                ].map((c) => (
+                  <div key={c.title} className={`rounded-3xl p-6 ${cardClass}`}>
+                    <h3 className="font-display text-lg font-bold text-sky-400">{c.title}</h3>
+                    <p className={`mt-2 text-xs leading-relaxed ${mutedText}`}>{c.desc}</p>
+                  </div>
+                ))}
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link
-                  href="/roadmap"
-                  className="btn-prism inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold"
-                >
-                  <Layers className="h-4 w-4" />
-                  Explore Interactive Roadmap
-                </Link>
-                <a
-                  href="https://www.figma.com/board/fIjD3QYDiKaqb54VhBkS2z"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`inline-flex items-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold transition ${subtleBox}`}
-                >
-                  Open FigJam Board
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-                <Link
                   href="/create"
-                  className={`inline-flex items-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold transition ${subtleBox}`}
+                  className="btn-prism inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-semibold"
                 >
                   Try ArcGate Live
                   <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/roadmap"
+                  className={`inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold transition ${subtleBox}`}
+                >
+                  <Layers className="h-4 w-4" />
+                  Explore Roadmap
                 </Link>
               </div>
             </div>
@@ -854,13 +847,11 @@ export default function PitchDeckPage() {
         </div>
       </main>
 
-      {/* PRESENTER SPEAKER NOTES DRAWER (Toggle with N) */}
+      {/* PRESENTER SPEAKER SCRIPT DRAWER (Toggle with N) */}
       {showNotes && (
         <div className="relative z-30 mx-auto mb-2 w-full max-w-4xl px-6">
-          <div className="animate-pop rounded-2xl border border-sky-400/30 bg-slate-900/95 px-5 py-3 text-xs leading-relaxed text-sky-100 shadow-2xl backdrop-blur-xl">
-            <span className="mr-2 font-mono font-bold uppercase text-sky-400">
-              Speaker Cue:
-            </span>
+          <div className="animate-pop rounded-2xl border border-sky-400/30 bg-slate-900/95 px-5 py-3.5 text-xs leading-relaxed text-sky-100 shadow-2xl backdrop-blur-xl">
+            <span className="mr-2 font-bold uppercase text-sky-400">Say This:</span>
             {SPEAKER_NOTES[slide]}
           </div>
         </div>
