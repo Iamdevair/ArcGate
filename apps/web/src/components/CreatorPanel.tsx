@@ -23,6 +23,7 @@ import {
   registerEndpointOnChain,
   withdrawCreatorEarningsOnChain,
 } from "@/lib/arc";
+import { MirrorCard } from "./MirrorCard";
 
 interface CreatorPanelProps {
   walletAddress: `0x${string}` | null;
@@ -103,7 +104,9 @@ export function CreatorPanel({
         setTxHash(hash);
         setStatusMsg(`Registered '${data.endpoint.slug}' on Gateway & ArcGateVault!`);
       } else {
-        setStatusMsg(`Registered '${data.endpoint.slug}' on ArcGate Gateway (Origin-Lock verified).`);
+        setStatusMsg(
+          `Registered '${data.endpoint.slug}' on ArcGate Gateway (Origin-Lock verified).`
+        );
       }
       await onRefresh();
     } catch (err) {
@@ -136,17 +139,17 @@ export function CreatorPanel({
   return (
     <div className="space-y-6">
       {/* Endpoint Registration + Origin-Lock Preflight */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <MirrorCard className="p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
-              <Lock className="h-4 w-4 text-emerald-400" />
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-white">
+              <Lock className="h-4 w-4 text-sky-400" />
               Register Protected Endpoint
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-slate-400">
               Origin-Lock automatically probes your URL without{" "}
-              <code className="text-zinc-300">x-arcgate-secret</code> and blocks activation on{" "}
-              <code className="text-zinc-300">200 OK</code>.
+              <code className="text-sky-200">x-arcgate-secret</code> and blocks activation on{" "}
+              <code className="text-rose-300">200 OK</code>.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5 text-xs">
@@ -158,7 +161,7 @@ export function CreatorPanel({
                 setOriginUrl(`${GATEWAY_URL}/mock-origin/fx-rates`);
                 setPreflight(null);
               }}
-              className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-300 hover:bg-emerald-500/20"
+              className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-sky-200 transition hover:bg-sky-500/20"
             >
               Preset: Locked FX (401)
             </button>
@@ -170,7 +173,7 @@ export function CreatorPanel({
                 setOriginUrl(`${GATEWAY_URL}/mock-origin/unprotected`);
                 setPreflight(null);
               }}
-              className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-rose-300 hover:bg-rose-500/20"
+              className="rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-rose-200 transition hover:bg-rose-500/20"
             >
               Preset: Unprotected (200)
             </button>
@@ -182,65 +185,65 @@ export function CreatorPanel({
                 setOriginUrl(`${GATEWAY_URL}/mock-origin/error-500`);
                 setPreflight(null);
               }}
-              className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-300 hover:bg-amber-500/20"
+              className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-amber-200 transition hover:bg-amber-500/20"
             >
-              Preset: 500 Error Route
+              Preset: 500 Route
             </button>
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs text-zinc-400">
+        <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+          <label className="block text-xs text-slate-400">
             Endpoint Slug
             <input
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#050811]/90 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-sky-400/60"
             />
           </label>
-          <label className="block text-xs text-zinc-400">
+          <label className="block text-xs text-slate-400">
             Display Name
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#050811]/90 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-sky-400/60"
             />
           </label>
-          <label className="block text-xs text-zinc-400 sm:col-span-2">
+          <label className="block text-xs text-slate-400 sm:col-span-2">
             Creator Origin URL
             <input
               value={originUrl}
               onChange={(e) => setOriginUrl(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs text-white"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#050811]/90 px-3.5 py-2.5 font-mono text-xs text-white outline-none transition focus:border-sky-400/60"
             />
           </label>
-          <label className="block text-xs text-zinc-400">
+          <label className="block text-xs text-slate-400">
             HTTP Method
             <select
               value={method}
               onChange={(e) => setMethod(e.target.value as HttpMethod)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#050811]/90 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-sky-400/60"
             >
               <option value="GET">GET</option>
               <option value="POST">POST</option>
             </select>
           </label>
-          <label className="block text-xs text-zinc-400">
+          <label className="block text-xs text-slate-400">
             Price per 2xx Call (USDC)
             <input
               value={priceUsd}
               onChange={(e) => setPriceUsd(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-white"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#050811]/90 px-3.5 py-2.5 font-mono text-sm text-white outline-none transition focus:border-sky-400/60"
             />
           </label>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap gap-2.5">
           <button
             type="button"
             disabled={busy}
             onClick={runPreflight}
-            className="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-50"
+            className="rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-sm font-medium text-white transition hover:border-white/30 hover:bg-white/10 disabled:opacity-50"
           >
             Run Origin-Lock Check
           </button>
@@ -248,7 +251,7 @@ export function CreatorPanel({
             type="button"
             disabled={busy}
             onClick={() => handleRegister(false)}
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+            className="btn-mirror-primary rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
           >
             Activate on Gateway
           </button>
@@ -257,7 +260,7 @@ export function CreatorPanel({
               type="button"
               disabled={busy}
               onClick={() => handleRegister(true)}
-              className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-sky-400 disabled:opacity-50"
+              className="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-[#05070C] transition hover:bg-sky-400 disabled:opacity-50"
             >
               Activate + Register On-Chain
             </button>
@@ -266,23 +269,23 @@ export function CreatorPanel({
 
         {preflight && (
           <div
-            className={`mt-4 flex items-start gap-2.5 rounded-lg border p-3 text-xs ${
+            className={`mt-4 flex items-start gap-2.5 rounded-xl border p-3.5 text-xs ${
               preflight.status === "passed"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                ? "border-sky-400/40 bg-sky-500/10 text-sky-100"
                 : preflight.status === "blocked"
-                ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
-                : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+                ? "border-rose-400/40 bg-rose-500/10 text-rose-100"
+                : "border-amber-400/40 bg-amber-500/10 text-amber-100"
             }`}
           >
             {preflight.status === "passed" ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
             ) : preflight.status === "blocked" ? (
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
             ) : (
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
             )}
             <div>
-              <div className="font-semibold uppercase tracking-wide">
+              <div className="font-mono font-semibold uppercase tracking-wide">
                 Origin-Lock {preflight.status} (HTTP {preflight.httpStatus ?? "ERR"})
               </div>
               <p className="mt-0.5 opacity-90">{preflight.reason}</p>
@@ -291,96 +294,97 @@ export function CreatorPanel({
         )}
 
         {statusMsg && (
-          <div className="mt-3 text-xs text-zinc-300">
+          <div className="mt-3 text-xs text-sky-200">
             {statusMsg}{" "}
             {txHash && (
               <a
                 href={getExplorerTxUrl(txHash)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-emerald-400 underline"
+                className="inline-flex items-center gap-1 text-white underline"
               >
                 View Arc Tx <ExternalLink className="h-3 w-3" />
               </a>
             )}
           </div>
         )}
-      </section>
+      </MirrorCard>
 
       {/* Creator Earnings + 95/5 Split Payout */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
+      <MirrorCard className="p-6 sm:p-7" glowColor="rgba(59, 130, 246, 0.2)">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h3 className="flex items-center gap-2 text-base font-semibold text-white">
+            <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
               <Wallet className="h-4 w-4 text-sky-400" />
               Creator Vault &amp; Atomic 95/5 Split
             </h3>
-            <p className="mt-1 text-xs text-zinc-400">
-              Withdrawing from <code className="text-zinc-300">ArcGateVault.sol</code>{" "}
-              atomically splits <strong>95% Creator</strong> / <strong>5% Treasury</strong>{" "}
-              in USDC with ~0.5s finality.
+            <p className="mt-1 text-xs text-slate-400">
+              Withdrawing from <code className="text-sky-200">ArcGateVault.sol</code>{" "}
+              atomically splits <strong className="text-white">95% Creator</strong> /{" "}
+              <strong className="text-sky-300">5% Treasury</strong> in USDC with ~0.5s
+              finality.
             </p>
           </div>
           <button
             type="button"
             disabled={!walletAddress || creatorEarnings === 0n || busy}
             onClick={handleWithdraw}
-            className="rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-mirror-primary rounded-xl px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
           >
             Withdraw 95/5 Split
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-3">
-            <div className="text-[11px] text-zinc-400">Settled Balance</div>
-            <div className="mt-1 font-mono text-lg font-semibold text-white">
+        <div className="mt-5 grid grid-cols-3 gap-3 text-center">
+          <div className="rounded-xl border border-white/10 bg-[#050811]/85 p-4">
+            <div className="text-[11px] text-slate-400">Settled Balance</div>
+            <div className="mt-1 font-display text-xl font-semibold text-white">
               ${formatUsdc(creatorEarnings)}
             </div>
           </div>
-          <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-3">
-            <div className="text-[11px] text-zinc-400">Creator Payout (95%)</div>
-            <div className="mt-1 font-mono text-lg font-semibold text-emerald-400">
+          <div className="rounded-xl border border-white/10 bg-[#050811]/85 p-4">
+            <div className="text-[11px] text-slate-400">Creator Payout (95%)</div>
+            <div className="mt-1 font-display text-xl font-semibold text-sky-300">
               ${formatUsdc(payoutRaw)}
             </div>
           </div>
-          <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-3">
-            <div className="text-[11px] text-zinc-400">ArcGate Treasury (5%)</div>
-            <div className="mt-1 font-mono text-lg font-semibold text-sky-400">
+          <div className="rounded-xl border border-white/10 bg-[#050811]/85 p-4">
+            <div className="text-[11px] text-slate-400">ArcGate Treasury (5%)</div>
+            <div className="mt-1 font-display text-xl font-semibold text-blue-300">
               ${formatUsdc(feeRaw)}
             </div>
           </div>
         </div>
-      </section>
+      </MirrorCard>
 
       {/* Active Endpoints + Manifests */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-        <h3 className="text-base font-semibold text-white">
+      <MirrorCard className="p-6 sm:p-7">
+        <h3 className="font-display text-lg font-semibold text-white">
           Active Endpoints &amp; Auto-Generated Manifests ({endpoints.length})
         </h3>
-        <div className="mt-3 space-y-2.5">
+        <div className="mt-4 space-y-2.5">
           {endpoints.map((ep) => (
             <div
               key={ep.slug}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-950 p-3.5"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#050811]/85 p-4 transition hover:border-sky-400/35"
             >
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-sm font-semibold text-emerald-400">
+                <div className="flex items-center gap-2.5">
+                  <span className="font-mono text-sm font-semibold text-sky-300">
                     /p/{ep.slug}
                   </span>
-                  <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
+                  <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-slate-200">
                     ${formatUsdc(ep.pricePerCallUsdc)} USDC/call
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-zinc-400">{ep.name}</p>
+                <p className="mt-1 text-xs text-slate-400">{ep.name}</p>
               </div>
               <div className="flex gap-2 text-xs">
                 <a
                   href={`${GATEWAY_URL}/api/endpoints/${ep.slug}/mcp-manifest.json`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-slate-200 transition hover:bg-white/10"
                 >
                   MCP Manifest <ExternalLink className="h-3 w-3" />
                 </a>
@@ -388,7 +392,7 @@ export function CreatorPanel({
                   href={`${GATEWAY_URL}/api/endpoints/${ep.slug}/openapi.json`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-slate-200 transition hover:bg-white/10"
                 >
                   OpenAPI <ExternalLink className="h-3 w-3" />
                 </a>
@@ -396,7 +400,7 @@ export function CreatorPanel({
             </div>
           ))}
         </div>
-      </section>
+      </MirrorCard>
     </div>
   );
 }

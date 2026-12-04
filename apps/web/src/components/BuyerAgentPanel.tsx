@@ -23,6 +23,7 @@ import {
   getExplorerTxUrl,
   refundSessionOnChain,
 } from "@/lib/arc";
+import { MirrorCard } from "./MirrorCard";
 
 interface BuyerAgentPanelProps {
   walletAddress: `0x${string}` | null;
@@ -235,23 +236,23 @@ export function BuyerAgentPanel({
   return (
     <div className="space-y-6">
       {/* Create Bounded Agent Spending Mandate */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-white">
-          <KeyRound className="h-4 w-4 text-emerald-400" />
+      <MirrorCard className="p-6 sm:p-7">
+        <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-white">
+          <KeyRound className="h-4 w-4 text-sky-400" />
           Mint Bounded Agent Spending Mandate
         </h2>
-        <p className="mt-1 text-xs text-zinc-400">
-          Lock a strict USDC cap per tool (*&ldquo;money with a mandate&rdquo;*). A leaked
+        <p className="mt-1 text-xs text-slate-400">
+          Lock a strict USDC cap per tool (&ldquo;money with a mandate&rdquo;). A leaked
           key or looping AI agent can never exceed its cap.
         </p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="block text-xs text-zinc-400">
+        <div className="mt-5 grid gap-3.5 sm:grid-cols-2">
+          <label className="block text-xs text-slate-400">
             Target Tool / Endpoint
             <select
               value={selectedSlug}
               onChange={(e) => setSelectedSlug(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#050811]/90 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-sky-400/60"
             >
               {endpoints.map((ep) => (
                 <option key={ep.slug} value={ep.slug}>
@@ -260,23 +261,23 @@ export function BuyerAgentPanel({
               ))}
             </select>
           </label>
-          <label className="block text-xs text-zinc-400">
+          <label className="block text-xs text-slate-400">
             Max Spend Cap (USDC)
             <input
               value={capUsd}
               onChange={(e) => setCapUsd(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-white"
+              className="mt-1.5 w-full rounded-xl border border-white/10 bg-[#050811]/90 px-3.5 py-2.5 font-mono text-sm text-white outline-none transition focus:border-sky-400/60"
             />
           </label>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap gap-2.5">
           {walletAddress && (
             <button
               type="button"
               disabled={busy}
               onClick={() => handleCreateMandate(true)}
-              className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="btn-mirror-primary rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
             >
               Fund ${capUsd} USDC On-Chain (0.5s)
             </button>
@@ -285,47 +286,54 @@ export function BuyerAgentPanel({
             type="button"
             disabled={busy}
             onClick={() => handleCreateMandate(false)}
-            className="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-50"
+            className={
+              walletAddress
+                ? "rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/10 disabled:opacity-50"
+                : "btn-mirror-primary rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+            }
           >
             Mint Demo Mandate (Instant)
           </button>
         </div>
 
         {statusMsg && (
-          <div className="mt-3 text-xs text-emerald-300">
+          <div className="mt-3 text-xs text-sky-200">
             {statusMsg}{" "}
             {txHash && (
               <a
                 href={getExplorerTxUrl(txHash)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 underline"
+                className="inline-flex items-center gap-1 text-white underline"
               >
                 View Arc Tx <ExternalLink className="h-3 w-3" />
               </a>
             )}
           </div>
         )}
-      </section>
+      </MirrorCard>
 
       {/* Active Mandate Gauge + Live Playground */}
       {activeSession && (
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
+        <MirrorCard className="p-6 sm:p-7" glowColor="rgba(56, 189, 248, 0.22)">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                <span className="text-sm font-semibold text-white">
-                  Active Mandate: <code className="text-emerald-400">{activeSession.endpointSlug}</code>
+                <ShieldCheck className="h-4 w-4 text-sky-400" />
+                <span className="font-display text-base font-semibold text-white">
+                  Active Mandate:{" "}
+                  <code className="font-mono text-sky-300">
+                    {activeSession.endpointSlug}
+                  </code>
                 </span>
                 {activeSession.closed && (
-                  <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400">
+                  <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-400">
                     REFUNDED / CLOSED
                   </span>
                 )}
               </div>
-              <div className="mt-1 font-mono text-[11px] text-zinc-400">
-                Sub-Key: {activeSession.subKey.slice(0, 38)}...
+              <div className="mt-1 font-mono text-[11px] text-slate-400">
+                Sub-Key: {activeSession.subKey.slice(0, 42)}...
               </div>
             </div>
 
@@ -333,7 +341,7 @@ export function BuyerAgentPanel({
               type="button"
               disabled={busy || activeSession.closed}
               onClick={handleInstantRefund}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-40"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Instant Refund (${formatUsdc(remainingRaw)})
@@ -341,33 +349,36 @@ export function BuyerAgentPanel({
           </div>
 
           {/* Cap Progress Bar */}
-          <div className="mt-4">
+          <div className="mt-5">
             <div className="flex justify-between text-xs">
-              <span className="text-zinc-400">
-                Spent: <strong className="font-mono text-white">${formatUsdc(spentRaw)}</strong>{" "}
+              <span className="text-slate-400">
+                Spent:{" "}
+                <strong className="font-mono text-white">
+                  ${formatUsdc(spentRaw)}
+                </strong>{" "}
                 ({activeSession.callsCount} billable 2xx calls)
               </span>
-              <span className="text-zinc-400">
+              <span className="text-slate-400">
                 Remaining Cap:{" "}
-                <strong className="font-mono text-emerald-400">
+                <strong className="font-mono text-sky-300">
                   ${formatUsdc(remainingRaw)} / ${formatUsdc(maxRaw)}
                 </strong>
               </span>
             </div>
-            <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-zinc-800">
+            <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-sky-400 transition-all"
+                className="h-full bg-gradient-to-r from-blue-500 via-sky-400 to-cyan-200 transition-all duration-500"
                 style={{ width: `${pct}%` }}
               />
             </div>
           </div>
 
           {/* Live Execution Controls */}
-          <div className="mt-5 flex flex-wrap items-center gap-2">
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <select
               value={pair}
               onChange={(e) => setPair(e.target.value)}
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white"
+              className="rounded-xl border border-white/10 bg-[#050811]/90 px-3.5 py-2 text-xs text-white outline-none"
             >
               <option value="USDC-NGN">USDC-NGN (Nigeria)</option>
               <option value="USDC-KES">USDC-KES (Kenya)</option>
@@ -378,7 +389,7 @@ export function BuyerAgentPanel({
               type="button"
               disabled={busy}
               onClick={() => fireHttpProxyCall(false)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="btn-mirror-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5" />
               Call Edge Proxy
@@ -387,7 +398,7 @@ export function BuyerAgentPanel({
               type="button"
               disabled={busy}
               onClick={fireMcpToolCall}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-sky-400 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-[#05070C] transition hover:bg-sky-400 disabled:opacity-50"
             >
               <Bot className="h-3.5 w-3.5" />
               Call via MCP Agent
@@ -396,7 +407,7 @@ export function BuyerAgentPanel({
               type="button"
               disabled={busy}
               onClick={() => fireHttpProxyCall(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
             >
               <Terminal className="h-3.5 w-3.5" />
               Test x402 (402)
@@ -404,83 +415,83 @@ export function BuyerAgentPanel({
           </div>
 
           {lastCallOutput && (
-            <div className="mt-4 rounded-lg border border-zinc-800 bg-zinc-950 p-3">
+            <div className="mt-5 rounded-xl border border-white/10 bg-[#050811] p-4">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-zinc-300">{lastCallOutput.mode}</span>
-                <div className="flex items-center gap-2 font-mono">
+                <span className="font-medium text-slate-300">{lastCallOutput.mode}</span>
+                <div className="flex items-center gap-3 font-mono">
                   <span
                     className={
                       lastCallOutput.status >= 200 && lastCallOutput.status < 300
-                        ? "text-emerald-400"
-                        : "text-amber-400"
+                        ? "text-sky-300"
+                        : "text-amber-300"
                     }
                   >
                     HTTP {lastCallOutput.status}
                   </span>
-                  <span className="text-zinc-400">
+                  <span className="text-slate-400">
                     Cost: ${formatUsdc(lastCallOutput.costUsdc ?? "0")}
                   </span>
                 </div>
               </div>
-              <pre className="mt-2 max-h-48 overflow-auto font-mono text-[11px] text-zinc-300">
+              <pre className="mt-2.5 max-h-52 overflow-auto font-mono text-[11px] leading-relaxed text-sky-100/90">
                 {JSON.stringify(lastCallOutput.body, null, 2)}
               </pre>
             </div>
           )}
-        </section>
+        </MirrorCard>
       )}
 
       {/* Signed Call Receipts Log */}
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6">
-        <h3 className="text-base font-semibold text-white">
+      <MirrorCard className="p-6 sm:p-7">
+        <h3 className="font-display text-lg font-semibold text-white">
           Signed Call Receipts ({receipts.length})
         </h3>
-        <p className="text-xs text-zinc-400">
+        <p className="mt-1 text-xs text-slate-400">
           2xx responses are billed; 5xx/timeouts produce a signed{" "}
           <strong className="text-amber-300">$0.00</strong> non-billable receipt.
         </p>
 
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-zinc-800 text-zinc-400">
+            <thead className="border-b border-white/10 text-slate-400">
               <tr>
-                <th className="py-2 pr-3">Endpoint</th>
-                <th className="py-2 pr-3">Source</th>
-                <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pr-3">Cost</th>
-                <th className="py-2">Receipt Sig</th>
+                <th className="py-2.5 pr-3">Endpoint</th>
+                <th className="py-2.5 pr-3">Source</th>
+                <th className="py-2.5 pr-3">Status</th>
+                <th className="py-2.5 pr-3">Cost</th>
+                <th className="py-2.5">Receipt Sig</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/70 font-mono">
+            <tbody className="divide-y divide-white/[0.06] font-mono">
               {receipts.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center font-sans text-zinc-500">
+                  <td colSpan={5} className="py-8 text-center font-sans text-slate-500">
                     No calls yet — mint a mandate and fire an API or MCP call above.
                   </td>
                 </tr>
               ) : (
                 receipts.slice(0, 12).map((r) => (
-                  <tr key={r.id}>
-                    <td className="py-2 pr-3 text-zinc-200">{r.endpointSlug}</td>
-                    <td className="py-2 pr-3 text-zinc-400">{r.source}</td>
+                  <tr key={r.id} className="transition hover:bg-white/[0.02]">
+                    <td className="py-2.5 pr-3 text-white">{r.endpointSlug}</td>
+                    <td className="py-2.5 pr-3 text-slate-400">{r.source}</td>
                     <td
-                      className={`py-2 pr-3 ${
-                        r.billable ? "text-emerald-400" : "text-amber-400"
+                      className={`py-2.5 pr-3 ${
+                        r.billable ? "text-sky-300" : "text-amber-300"
                       }`}
                     >
                       {r.status}
                     </td>
-                    <td className="py-2 pr-3 text-white">
+                    <td className="py-2.5 pr-3 text-white">
                       ${formatUsdc(r.costUsdc)}
                     </td>
-                    <td className="py-2 text-zinc-500">{r.signature.slice(0, 14)}...</td>
+                    <td className="py-2.5 text-slate-500">{r.signature.slice(0, 14)}...</td>
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
-      </section>
+      </MirrorCard>
     </div>
   );
 }
