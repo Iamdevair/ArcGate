@@ -255,6 +255,112 @@ body {
   animation: pop-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* ============================================================
+   Pitch Deck Cinematic Light Flicker & Stage Transitions
+   ============================================================ */
+
+@keyframes light-flicker {
+  0%,
+  19%,
+  21%,
+  23%,
+  25%,
+  54%,
+  56%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.65));
+  }
+  20%,
+  24%,
+  55% {
+    opacity: 0.42;
+    filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.2));
+  }
+}
+
+@keyframes subtle-strobe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  48% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.28;
+  }
+  52% {
+    opacity: 0.85;
+  }
+  75% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translate3d(38px, 0, 0) scale(0.985);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-38px, 0, 0) scale(0.985);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes scan-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(400%);
+    opacity: 0;
+  }
+}
+
+.animate-flicker {
+  animation: light-flicker 5.5s infinite;
+}
+
+.animate-strobe {
+  animation: subtle-strobe 4.2s ease-in-out infinite;
+}
+
+.animate-slide-next {
+  animation: slide-in-right 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-prev {
+  animation: slide-in-left 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-scan {
+  animation: scan-sweep 4.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .prism-text,
   .animate-orb,
@@ -263,7 +369,12 @@ body {
   .animate-coin,
   .animate-halo,
   .animate-float,
-  .animate-pop {
+  .animate-pop,
+  .animate-flicker,
+  .animate-strobe,
+  .animate-slide-next,
+  .animate-slide-prev,
+  .animate-scan {
     animation: none !important;
   }
 }

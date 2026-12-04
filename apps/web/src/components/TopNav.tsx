@@ -53,6 +53,7 @@ export function TopNav() {
     { href: "/try", label: "Try & Pay" },
     { href: "/docs", label: "Docs" },
     { href: "/roadmap", label: "Roadmap" },
+    { href: "/pitch", label: "Pitch Deck" },
   ];
 
   function copyWallet() {
