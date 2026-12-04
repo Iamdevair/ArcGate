@@ -52,6 +52,7 @@ export function TopNav() {
     { href: "/create", label: "Create a Paid Link" },
     { href: "/try", label: "Try & Pay" },
     { href: "/docs", label: "Docs" },
+    { href: "/roadmap", label: "Roadmap" },
   ];
 
   function copyWallet() {
