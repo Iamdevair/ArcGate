@@ -68,8 +68,15 @@ export class ArcGateStore {
     return this.endpoints.get(slug);
   }
 
-  listEndpoints(filter?: { creator?: string; excludeDemo?: boolean }): EndpointRecord[] {
+  listEndpoints(filter?: {
+    creator?: string;
+    excludeDemo?: boolean;
+    demoOnly?: boolean;
+  }): EndpointRecord[] {
     let list = Array.from(this.endpoints.values());
+    if (filter?.demoOnly) {
+      list = list.filter((e) => Boolean(e.isDemo));
+    }
     if (filter?.creator) {
       const target = filter.creator.toLowerCase();
       list = list.filter((e) => e.creator.toLowerCase() === target);

@@ -89,7 +89,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [loadBalances]);
 
   const connect = useCallback(async () => {
-    const addr = await connectBrowserWallet();
+    const wasDisconnected = localStorage.getItem(DISCONNECT_KEY) === "1";
+    const addr = await connectBrowserWallet(wasDisconnected);
     localStorage.removeItem(DISCONNECT_KEY);
     setWalletAddress(addr);
     await loadBalances(addr);

@@ -39,8 +39,9 @@ export function createApiRoutes(opts: {
   router.get("/endpoints", (c) => {
     const creator = c.req.query("creator");
     const excludeDemo = c.req.query("excludeDemo") === "true";
+    const demoOnly = c.req.query("demoOnly") === "true";
     const list = opts.store
-      .listEndpoints({ creator, excludeDemo })
+      .listEndpoints({ creator, excludeDemo, demoOnly })
       .map(({ originSecret: _s, ...pub }) => pub);
     return c.json({ endpoints: list });
   });

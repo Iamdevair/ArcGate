@@ -72,15 +72,21 @@ export default function TryAndPayPage() {
     raw: unknown;
   } | null>(null);
 
+  const DEMO_BUYER = "0x1111111111111111111111111111111111111111";
+
   const refreshData = useCallback(async () => {
     try {
-      // Marketplace always lists all published links;
-      // Budgets & Recent Activity filter strictly to the connected wallet!
-      const buyerQuery = walletAddress
-        ? `?buyer=${encodeURIComponent(walletAddress)}`
-        : "";
+      // Strict isolation:
+      // - Wallet connected -> ONLY this wallet's links, budgets, and activity
+      // - Disconnected     -> ONLY demo links, demo budgets, and demo activity
+      const epUrl = walletAddress
+        ? `${GATEWAY_URL}/api/endpoints?creator=${encodeURIComponent(walletAddress)}`
+        : `${GATEWAY_URL}/api/endpoints?demoOnly=true`;
+      const buyerAddr = walletAddress ?? DEMO_BUYER;
+      const buyerQuery = `?buyer=${encodeURIComponent(buyerAddr)}`;
+
       const [epRes, sessRes, rcptRes] = await Promise.all([
-        fetch(`${GATEWAY_URL}/api/endpoints`),
+        fetch(epUrl),
         fetch(`${GATEWAY_URL}/api/sessions${buyerQuery}`),
         fetch(`${GATEWAY_URL}/api/receipts${buyerQuery}`),
       ]);
@@ -90,6 +96,10 @@ export default function TryAndPayPage() {
         };
         setEndpoints(j.endpoints);
         setGatewayOnline(true);
+        setSelectedSlug((prev) => {
+          if (prev && j.endpoints.some((e) => e.slug === prev)) return prev;
+          return j.endpoints[0]?.slug ?? "";
+        });
       }
       if (sessRes.ok) {
         const j = (await sessRes.json()) as { sessions: SessionMandate[] };
@@ -107,6 +117,12 @@ export default function TryAndPayPage() {
       await refreshBalances();
     }
   }, [walletAddress, refreshBalances]);
+
+  useEffect(() => {
+    setActiveSessionId(null);
+    setLastResult(null);
+    setNotice(null);
+  }, [walletAddress]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -379,50 +395,55 @@ export default function TryAndPayPage() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h1 className="font-display text-2xl font-bold text-slate-900">
-                    Explore Paid Links
+                    {walletAddress ? "Your Paid Links" : "Try & Pay (Demo)"}
                   </h1>
                   <p className="mt-1 text-xs text-slate-500">
-                    Pick any creator’s link, set a safe spending limit, and pay only for calls that work.
+                    {walletAddress
+                      ? "Fund a spending limit from your wallet and test your published links live."
+                      : "Try the interactive demo link, or connect your wallet to manage your own links."}
                   </p>
                 </div>
               </div>
 
-              {/* Step 1: Marketplace Link Picker */}
+              {/* Step 1: Scoped Link Picker */}
               <div className="mt-5">
                 <div className="text-xs font-semibold text-slate-700">
-                  1. Choose a live link ({endpoints.length})
+                  1. Choose a link ({endpoints.length})
                 </div>
-                <div className="mt-2 max-h-60 space-y-2 overflow-y-auto pr-1">
-                  {endpoints.map((ep) => (
-                    <button
-                      key={ep.slug}
-                      type="button"
-                      onClick={() => setSelectedSlug(ep.slug)}
-                      className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
-                        selectedSlug === ep.slug
-                          ? "border-blue-500 bg-blue-50/80 shadow-xs"
-                          : "border-slate-200 bg-white hover:border-blue-200"
-                      }`}
-                    >
-                      <div>
-                        <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                          {ep.name}
-                          {ep.isDemo && (
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-                              Demo
-                            </span>
-                          )}
+                {endpoints.length === 0 ? (
+                  <div className="mt-2 rounded-2xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+                    No links found for this wallet yet. Create one on{" "}
+                    <a href="/create" className="font-semibold text-blue-600 underline">
+                      Create a Paid Link
+                    </a>
+                    .
+                  </div>
+                ) : (
+                  <div className="mt-2 max-h-60 space-y-2 overflow-y-auto pr-1">
+                    {endpoints.map((ep) => (
+                      <button
+                        key={ep.slug}
+                        type="button"
+                        onClick={() => setSelectedSlug(ep.slug)}
+                        className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
+                          selectedSlug === ep.slug
+                            ? "border-blue-500 bg-blue-50/80 shadow-xs"
+                            : "border-slate-200 bg-white hover:border-blue-200"
+                        }`}
+                      >
+                        <div>
+                          <div className="text-sm font-bold text-slate-900">{ep.name}</div>
+                          <div className="font-mono text-[11px] text-slate-500">
+                            /p/{ep.slug}
+                          </div>
                         </div>
-                        <div className="font-mono text-[11px] text-slate-500">
-                          /p/{ep.slug}
-                        </div>
-                      </div>
-                      <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-700">
-                        ${formatUsdc(ep.pricePerCallUsdc)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                        <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-bold text-blue-700">
+                          ${formatUsdc(ep.pricePerCallUsdc)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Step 2: Friendly Budget Picker */}
@@ -451,34 +472,24 @@ export default function TryAndPayPage() {
               {/* Action Buttons */}
               <div className="mt-5 flex flex-col gap-2.5">
                 {walletAddress ? (
-                  <>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => startBudget(true)}
-                      className="btn-prism inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold disabled:opacity-50"
-                    >
-                      <Wallet className="h-4 w-4" />
-                      {stepLabel ?? `Fund $${budgetUsd} from Wallet`}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => startBudget(false)}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:text-slate-900"
-                    >
-                      Or try instant free sandbox budget
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    disabled={busy || !selectedEndpoint}
+                    onClick={() => startBudget(true)}
+                    className="btn-prism inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold disabled:opacity-50"
+                  >
+                    <Wallet className="h-4 w-4" />
+                    {stepLabel ?? `Fund $${budgetUsd} from Wallet`}
+                  </button>
                 ) : (
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || !selectedEndpoint}
                     onClick={() => startBudget(false)}
                     className="btn-prism inline-flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-sm font-semibold disabled:opacity-50"
                   >
                     <Sparkles className="h-4 w-4" />
-                    {stepLabel ?? `Start with $${budgetUsd} Budget`}
+                    {stepLabel ?? `Start with $${budgetUsd} Demo Budget`}
                   </button>
                 )}
               </div>

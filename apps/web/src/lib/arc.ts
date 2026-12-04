@@ -53,9 +53,23 @@ declare global {
   }
 }
 
-export async function connectBrowserWallet(): Promise<`0x${string}`> {
+export async function connectBrowserWallet(
+  forceAccountPicker = false
+): Promise<`0x${string}`> {
   if (typeof window === "undefined" || !window.ethereum) {
     throw new Error("No browser wallet detected. Install MetaMask or Rabby.");
+  }
+
+  // Force MetaMask to open the account picker when reconnecting after logout
+  if (forceAccountPicker) {
+    try {
+      await window.ethereum.request({
+        method: "wallet_requestPermissions",
+        params: [{ eth_accounts: {} }],
+      });
+    } catch {
+      // User cancelled or wallet doesn't support wallet_requestPermissions; fall through
+    }
   }
 
   const accounts = (await window.ethereum.request({

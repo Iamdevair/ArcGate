@@ -77,11 +77,12 @@ export default function CreateLinkPage() {
 
   const refreshData = useCallback(async () => {
     try {
-      // Wallet connected -> Personal Creator Dashboard (only user's own links!)
-      // No wallet -> Demo Sandbox (all demo links)
+      // Strict isolation:
+      // - Wallet connected -> ONLY links created by this wallet
+      // - Disconnected     -> ONLY built-in demo links (never leaks private wallet links)
       const url = walletAddress
         ? `${GATEWAY_URL}/api/endpoints?creator=${encodeURIComponent(walletAddress)}`
-        : `${GATEWAY_URL}/api/endpoints`;
+        : `${GATEWAY_URL}/api/endpoints?demoOnly=true`;
       const res = await fetch(url);
       if (res.ok) {
         const data = (await res.json()) as {
@@ -102,6 +103,22 @@ export default function CreateLinkPage() {
       await refreshBalances();
     }
   }, [walletAddress, refreshBalances]);
+
+  // Clear demo prefill whenever a real wallet connects; restore demo defaults on disconnect
+  useEffect(() => {
+    if (walletAddress) {
+      setName((prev) => (prev === "Lagos Exchange Rates" ? "" : prev));
+      setOriginUrl((prev) => (prev.includes("/mock-origin/") ? "" : prev));
+      setShowExamples(false);
+    } else {
+      setName("Lagos Exchange Rates");
+      setOriginUrl(`${GATEWAY_URL}/mock-origin/fx-rates`);
+    }
+    setPreflight(null);
+    setFeedback(null);
+    setDirectTestResult(null);
+    setArcGateTestResult(null);
+  }, [walletAddress]);
 
   useEffect(() => {
     void refreshData();
