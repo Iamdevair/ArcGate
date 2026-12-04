@@ -121,4 +121,38 @@ describe("Origin-Lock Preflight Validator", () => {
     expect(jsonRes.verifiedApi).toBe(true);
     expect(jsonRes.detectedFields).toEqual(["pair", "rate"]);
   });
+
+  it("indexes verified API hosts in apiCatalog and recalls them on repeat discover calls", async () => {
+    let probeCalls = 0;
+    const app = createApp({
+      fetchImpl: async () => {
+        probeCalls += 1;
+        return new Response(JSON.stringify({ city: "Lagos", tempC: 30 }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      },
+    });
+
+    const first = await app.request("/api/discover", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ originUrl: "https://weather.example.com/v1/now" }),
+    });
+    const firstJson = (await first.json()) as { fromCatalog: boolean; previewFields: string[] };
+    expect(firstJson.fromCatalog).toBe(false);
+    expect(firstJson.previewFields).toEqual(["city", "tempC"]);
+    expect(probeCalls).toBe(1);
+
+    // Second call to another path on the same host recalls instantly from apiCatalog!
+    const second = await app.request("/api/discover", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ originUrl: "https://weather.example.com/v1/forecast" }),
+    });
+    const secondJson = (await second.json()) as { fromCatalog: boolean; previewFields: string[] };
+    expect(secondJson.fromCatalog).toBe(true);
+    expect(secondJson.previewFields).toEqual(["city", "tempC"]);
+    expect(probeCalls).toBe(1);
+  });
 });

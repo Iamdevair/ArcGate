@@ -141,10 +141,19 @@ export default function TryAndPayPage() {
   const selectedEndpoint =
     endpoints.find((e) => e.slug === selectedSlug) ?? endpoints[0] ?? null;
 
-  // Auto-prefill creator's sampleInput whenever the selected link changes!
+  // Auto-prefill creator's sampleInput (or friendly RPC default) whenever the selected link changes!
   useEffect(() => {
-    setCustomInput(selectedEndpoint?.sampleInput ?? "");
-  }, [selectedEndpoint?.slug, selectedEndpoint?.sampleInput]);
+    if (selectedEndpoint?.sampleInput) {
+      setCustomInput(selectedEndpoint.sampleInput);
+    } else if (
+      selectedEndpoint?.originUrl &&
+      /alchemy\.com|infura\.io|rpc\./i.test(selectedEndpoint.originUrl)
+    ) {
+      setCustomInput('{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}');
+    } else {
+      setCustomInput("");
+    }
+  }, [selectedEndpoint?.slug, selectedEndpoint?.sampleInput, selectedEndpoint?.originUrl]);
 
   async function startBudget(useWallet: boolean) {
     if (!selectedEndpoint) return;
@@ -205,6 +214,10 @@ export default function TryAndPayPage() {
   const isFxDemo =
     selectedEndpoint?.slug === "ngn-fx-rates" ||
     selectedEndpoint?.originUrl?.includes("/mock-origin/fx-rates");
+
+  const isRpcEndpoint =
+    Boolean(selectedEndpoint?.sampleInput?.includes('"jsonrpc"')) ||
+    Boolean(selectedEndpoint?.originUrl && /alchemy\.com|infura\.io|rpc\./i.test(selectedEndpoint.originUrl));
 
   async function callPaidLink(withoutPaying = false) {
     const slug = activeSession?.endpointSlug ?? selectedSlug;
@@ -603,6 +616,28 @@ export default function TryAndPayPage() {
                     <option value="USDC-KES">Kenya (KES)</option>
                     <option value="USDC-GHS">Ghana (GHS)</option>
                     <option value="USDC-ZAR">South Africa (ZAR)</option>
+                  </select>
+                ) : isRpcEndpoint ? (
+                  <select
+                    value={customInput}
+                    onChange={(e) => setCustomInput(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
+                  >
+                    <option
+                      value='{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'
+                    >
+                      Action: Get Latest Block
+                    </option>
+                    <option
+                      value='{"jsonrpc":"2.0","id":1,"method":"eth_gasPrice","params":[]}'
+                    >
+                      Action: Get Current Gas Price
+                    </option>
+                    <option
+                      value='{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}'
+                    >
+                      Action: Get Network Chain ID
+                    </option>
                   </select>
                 ) : (
                   <div className="flex flex-col items-end">

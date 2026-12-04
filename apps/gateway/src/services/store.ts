@@ -7,16 +7,39 @@ import type {
   SessionMandate,
 } from "@arcgate/shared";
 
+export interface ApiCatalogEntry {
+  hostKey: string;
+  protocolType: "blockchain_rpc" | "rest_get" | "rest_post" | "custom";
+  suggestedMethod: "GET" | "POST";
+  keyInUrl: boolean;
+  authHeader: string;
+  sampleInput?: string;
+  detectedFields: string[];
+  timesSeen: number;
+  updatedAt: string;
+}
+
 interface PersistedState {
   endpoints: EndpointRecord[];
   sessions: SessionMandate[];
   receipts: CallReceipt[];
+  apiCatalog?: ApiCatalogEntry[];
+}
+
+export function extractHostKey(rawUrl: string): string | null {
+  try {
+    const u = new URL(rawUrl);
+    return u.host.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 export class ArcGateStore {
   private endpoints = new Map<string, EndpointRecord>();
   private sessions = new Map<string, SessionMandate>();
   private receipts: CallReceipt[] = [];
+  private apiCatalog = new Map<string, ApiCatalogEntry>();
   private readonly persistPath?: string;
 
   constructor(opts?: { persistPath?: string }) {
@@ -38,6 +61,9 @@ export class ArcGateStore {
         this.sessions.set(s.sessionId.toLowerCase(), s);
       }
       this.receipts = parsed.receipts ?? [];
+      for (const item of parsed.apiCatalog ?? []) {
+        this.apiCatalog.set(item.hostKey.toLowerCase(), item);
+      }
     } catch {
       // Corrupt or empty snapshot; start clean
     }
@@ -51,11 +77,44 @@ export class ArcGateStore {
         endpoints: Array.from(this.endpoints.values()),
         sessions: Array.from(this.sessions.values()),
         receipts: this.receipts,
+        apiCatalog: Array.from(this.apiCatalog.values()),
       };
       writeFileSync(this.persistPath, JSON.stringify(payload, null, 2), "utf8");
     } catch {
       // Best-effort persistence
     }
+  }
+
+  indexApiProfile(
+    originUrl: string,
+    profile: Omit<ApiCatalogEntry, "hostKey" | "timesSeen" | "updatedAt">
+  ): ApiCatalogEntry | null {
+    const hostKey = extractHostKey(originUrl);
+    if (!hostKey) return null;
+    const prev = this.apiCatalog.get(hostKey);
+    const entry: ApiCatalogEntry = {
+      hostKey,
+      protocolType: profile.protocolType,
+      suggestedMethod: profile.suggestedMethod,
+      keyInUrl: profile.keyInUrl,
+      authHeader: profile.authHeader,
+      sampleInput: profile.sampleInput ?? prev?.sampleInput,
+      detectedFields:
+        profile.detectedFields.length > 0
+          ? profile.detectedFields
+          : (prev?.detectedFields ?? []),
+      timesSeen: (prev?.timesSeen ?? 0) + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    this.apiCatalog.set(hostKey, entry);
+    this.save();
+    return entry;
+  }
+
+  lookupApiProfile(originUrl: string): ApiCatalogEntry | undefined {
+    const hostKey = extractHostKey(originUrl);
+    if (!hostKey) return undefined;
+    return this.apiCatalog.get(hostKey);
   }
 
   upsertEndpoint(record: EndpointRecord): EndpointRecord {

@@ -36,6 +36,207 @@ export function createApiRoutes(opts: {
     return c.json(result, 200);
   });
 
+  // Optional Smart Auto-Discovery: probes the pasted API link to detect protocol/method/sample input
+  router.post("/discover", async (c) => {
+    const body = (await c.req.json()) as {
+      originUrl?: string;
+      originAuthHeader?: string;
+      originSecret?: string;
+    };
+    if (!body.originUrl) {
+      return c.json({ error: "originUrl is required" }, 400);
+    }
+
+    const url = body.originUrl.trim();
+
+    // 0. Check self-learning API catalog first for instant recall on repeat hosts/providers
+    const cached = opts.store.lookupApiProfile(url);
+    if (cached) {
+      return c.json({
+        fromCatalog: true,
+        detectedType: cached.protocolType,
+        suggestedMethod: cached.suggestedMethod,
+        suggestedKeyInUrl: cached.keyInUrl,
+        suggestedAuthHeader: cached.authHeader,
+        suggestedSampleInput: cached.sampleInput ?? "",
+        previewFields: cached.detectedFields,
+        humanSummary: `Recognized API host (${cached.hostKey}) from ArcGate catalog — auto-filled method (${cached.suggestedMethod}) & sample input!`,
+      });
+    }
+
+    const fetchFn = opts.fetchImpl ?? fetch;
+    const headers: Record<string, string> = {
+      "user-agent": "ArcGate-Discover/1.0",
+    };
+    if (body.originSecret?.trim()) {
+      headers[body.originAuthHeader?.trim() || "x-arcgate-secret"] =
+        body.originSecret.trim();
+    }
+
+    // 1. Check if it's an EVM Blockchain JSON-RPC (Alchemy, Infura, QuickNode, rpc.*, etc.)
+    const looksLikeRpc =
+      /alchemy\.com|infura\.io|quicknode|ankr\.com|\/rpc|rpc\./i.test(url);
+    if (looksLikeRpc) {
+      const rpcSample = JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "eth_blockNumber",
+        params: [],
+      });
+      try {
+        const rpcRes = await fetchFn(url, {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: rpcSample,
+          signal: AbortSignal.timeout(4000),
+        });
+        if (rpcRes.ok) {
+          const json = (await rpcRes.json()) as { result?: string };
+          if (json?.result !== undefined) {
+            opts.store.indexApiProfile(url, {
+              protocolType: "blockchain_rpc",
+              suggestedMethod: "POST",
+              keyInUrl: true,
+              authHeader: "x-arcgate-secret",
+              sampleInput: rpcSample,
+              detectedFields: ["jsonrpc", "id", "result"],
+            });
+            return c.json({
+              fromCatalog: false,
+              detectedType: "blockchain_rpc",
+              suggestedMethod: "POST",
+              suggestedKeyInUrl: true,
+              suggestedSampleInput: rpcSample,
+              previewFields: ["jsonrpc", "id", "result"],
+              humanSummary: `Detected & indexed live Blockchain RPC (latest block: ${json.result}). Pre-filled a working query for you.`,
+            });
+          }
+        }
+      } catch {
+        // fall through to generic REST discovery
+      }
+    }
+
+    // 2. Probe as standard REST GET API
+    try {
+      const getRes = await fetchFn(url, {
+        method: "GET",
+        headers,
+        signal: AbortSignal.timeout(4000),
+      });
+      if (getRes.ok) {
+        const text = await getRes.text();
+        try {
+          const parsed = JSON.parse(text) as unknown;
+          const fields =
+            parsed && typeof parsed === "object" && !Array.isArray(parsed)
+              ? Object.keys(parsed as Record<string, unknown>).slice(0, 6)
+              : [];
+          opts.store.indexApiProfile(url, {
+            protocolType: "rest_get",
+            suggestedMethod: "GET",
+            keyInUrl: !body.originSecret?.trim(),
+            authHeader: body.originAuthHeader?.trim() || "x-arcgate-secret",
+            sampleInput: "",
+            detectedFields: fields,
+          });
+          return c.json({
+            fromCatalog: false,
+            detectedType: "rest_get",
+            suggestedMethod: "GET",
+            suggestedKeyInUrl: !body.originSecret?.trim(),
+            suggestedSampleInput: "",
+            previewFields: fields,
+            humanSummary: fields.length
+              ? `Detected & indexed JSON API returning: ${fields.join(", ")}. No extra input required!`
+              : "Detected & indexed live REST API. Ready to use!",
+          });
+        } catch {
+          // non-JSON
+        }
+      }
+      if (getRes.status === 401 || getRes.status === 403) {
+        return c.json({
+          fromCatalog: false,
+          detectedType: "locked_api",
+          suggestedMethod: "GET",
+          suggestedKeyInUrl: false,
+          suggestedSampleInput: "",
+          previewFields: [],
+          humanSummary:
+            "This API is locked (401/403). Paste your API key above and click Auto-Detect again to inspect & index its live fields.",
+        });
+      }
+    } catch {
+      // network error
+    }
+
+    // 3. Probe as generic REST POST API
+    try {
+      const postRes = await fetchFn(url, {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: "{}",
+        signal: AbortSignal.timeout(4000),
+      });
+      const text = await postRes.text();
+      if (postRes.ok) {
+        let fields: string[] = [];
+        try {
+          const parsed = JSON.parse(text) as unknown;
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            fields = Object.keys(parsed as Record<string, unknown>).slice(0, 6);
+          }
+        } catch {
+          // ignore
+        }
+        opts.store.indexApiProfile(url, {
+          protocolType: "rest_post",
+          suggestedMethod: "POST",
+          keyInUrl: !body.originSecret?.trim(),
+          authHeader: body.originAuthHeader?.trim() || "x-arcgate-secret",
+          sampleInput: "{}",
+          detectedFields: fields,
+        });
+        return c.json({
+          fromCatalog: false,
+          detectedType: "rest_post",
+          suggestedMethod: "POST",
+          suggestedKeyInUrl: !body.originSecret?.trim(),
+          suggestedSampleInput: "{}",
+          previewFields: fields,
+          humanSummary: fields.length
+            ? `Detected & indexed POST JSON API returning: ${fields.join(", ")}.`
+            : "Detected & indexed POST API.",
+        });
+      }
+      if (postRes.status === 400 || postRes.status === 422) {
+        return c.json({
+          fromCatalog: false,
+          detectedType: "rest_post",
+          suggestedMethod: "POST",
+          suggestedKeyInUrl: false,
+          suggestedSampleInput: "{}",
+          previewFields: [],
+          humanSummary: `POST API requires specific fields — server hint: ${text.slice(0, 120)}`,
+        });
+      }
+    } catch {
+      // ignore
+    }
+
+    return c.json({
+      fromCatalog: false,
+      detectedType: "unknown",
+      suggestedMethod: "GET",
+      suggestedKeyInUrl: false,
+      suggestedSampleInput: "",
+      previewFields: [],
+      humanSummary:
+        "Could not auto-detect parameters. You can leave Sample Input blank or enter a short example manually.",
+    });
+  });
+
   router.get("/endpoints", (c) => {
     const creator = c.req.query("creator");
     const excludeDemo = c.req.query("excludeDemo") === "true";
@@ -122,6 +323,21 @@ export function createApiRoutes(opts: {
     };
 
     opts.store.upsertEndpoint(record);
+
+    // Continuously index every verified API host into ArcGate's self-learning catalog
+    opts.store.indexApiProfile(record.originUrl, {
+      protocolType: record.sampleInput?.includes('"jsonrpc"')
+        ? "blockchain_rpc"
+        : record.method === "POST"
+        ? "rest_post"
+        : "rest_get",
+      suggestedMethod: record.method === "POST" ? "POST" : "GET",
+      keyInUrl: Boolean(record.keyInUrl),
+      authHeader: record.originAuthHeader || "x-arcgate-secret",
+      sampleInput: record.sampleInput,
+      detectedFields: preflight.detectedFields ?? [],
+    });
+
     const { originSecret: _hidden, ...pub } = record;
     return c.json(
       {

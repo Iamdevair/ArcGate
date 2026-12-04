@@ -49,6 +49,8 @@ export default function CreateLinkPage() {
   const [authHeader, setAuthHeader] = useState("x-arcgate-secret");
   const [authSecret, setAuthSecret] = useState("");
   const [sampleInput, setSampleInput] = useState("");
+  const [discovering, setDiscovering] = useState(false);
+  const [discoverSummary, setDiscoverSummary] = useState<string | null>(null);
   const [showExamples, setShowExamples] = useState(false);
 
   // Flow states (step-by-step, never hangs!)
@@ -133,6 +135,43 @@ export default function CreateLinkPage() {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "") || "my-paid-link"
     );
+  }
+
+  async function handleAutoDetect() {
+    if (!originUrl.trim()) return;
+    setDiscovering(true);
+    setDiscoverSummary(null);
+    try {
+      const res = await fetch(`${GATEWAY_URL}/api/discover`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          originUrl: originUrl.trim(),
+          ...(useExistingKey && !keyInUrl && authSecret.trim()
+            ? { originAuthHeader: authHeader.trim(), originSecret: authSecret.trim() }
+            : {}),
+        }),
+      });
+      const data = (await res.json()) as {
+        suggestedMethod?: "GET" | "POST";
+        suggestedKeyInUrl?: boolean;
+        suggestedSampleInput?: string;
+        humanSummary?: string;
+      };
+      if (data.suggestedMethod) setMethod(data.suggestedMethod);
+      if (data.suggestedKeyInUrl) {
+        setUseExistingKey(true);
+        setKeyInUrl(true);
+      }
+      if (data.suggestedSampleInput !== undefined) {
+        setSampleInput(data.suggestedSampleInput);
+      }
+      if (data.humanSummary) setDiscoverSummary(data.humanSummary);
+    } catch {
+      setDiscoverSummary("Could not auto-detect — make sure the local gateway is running.");
+    } finally {
+      setDiscovering(false);
+    }
   }
 
   async function handleCreateLink(e: React.FormEvent) {
@@ -556,23 +595,39 @@ export default function CreateLinkPage() {
                   )}
                 </div>
 
-                {/* Optional Sample Input (Pre-filled for Buyers & Used for Verification) */}
-                <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    Sample Input for Callers{" "}
-                    <span className="font-normal text-slate-400">(optional, pre-filled on Try &amp; Pay)</span>
-                  </span>
+                {/* Optional Sample Input + 1-Click Auto-Detect */}
+                <div className="block">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-700">
+                      Sample Input for Callers{" "}
+                      <span className="font-normal text-slate-400">(optional)</span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={discovering || !originUrl.trim()}
+                      onClick={handleAutoDetect}
+                      className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100 disabled:opacity-45"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {discovering ? "Detecting..." : "Auto-Detect Input"}
+                    </button>
+                  </div>
                   <input
                     value={sampleInput}
                     onChange={(e) => setSampleInput(e.target.value)}
                     placeholder={
                       method === "POST"
-                        ? '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'
-                        : "city=nairobi"
+                        ? 'Click "Auto-Detect Input" or paste example JSON'
+                        : "Optional, e.g. city=nairobi"
                     }
                     className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono text-xs text-slate-800 shadow-2xs outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                   />
-                </label>
+                  {discoverSummary && (
+                    <p className="mt-1.5 text-[11px] font-medium text-blue-700">
+                      {discoverSummary}
+                    </p>
+                  )}
+                </div>
 
                 <label className="block">
                   <span className="text-xs font-semibold text-slate-700">
