@@ -84,7 +84,7 @@ export function createApiRoutes(opts: {
       fetchImpl: opts.fetchImpl,
     });
 
-    if (preflight.status === "blocked") {
+    if (preflight.status === "blocked" || (body.originSecret?.trim() && preflight.status === "warning")) {
       return c.json(
         {
           error: preflight.reason,

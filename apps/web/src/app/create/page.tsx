@@ -48,7 +48,7 @@ export default function CreateLinkPage() {
   const [method, setMethod] = useState<"GET" | "POST">("GET");
   const [priceUsd, setPriceUsd] = useState("0.01");
   const [useExistingKey, setUseExistingKey] = useState(false);
-  const [authHeader, setAuthHeader] = useState("x-api-key");
+  const [authHeader, setAuthHeader] = useState("x-arcgate-secret");
   const [authSecret, setAuthSecret] = useState("");
   const [showExamples, setShowExamples] = useState(false);
 
@@ -183,28 +183,38 @@ export default function CreateLinkPage() {
         setGeneratedSecret(data.generatedSecret);
       }
 
-      // Only prompt wallet AFTER backend verification passes!
-      if (walletAddress) {
-        setStepLabel("2/2 Confirming in your wallet on Arc Testnet...");
+      setGeneratedEndpoint(data.endpoint);
+
+      // Only attempt on-chain registration if wallet has Arc Testnet USDC for gas!
+      if (walletAddress && usdcBalance > 0n) {
+        setStepLabel("2/2 Confirm in wallet on Arc Testnet...");
         try {
-          await registerEndpointOnChain({
-            account: walletAddress,
-            endpointId: data.endpoint.endpointId,
-            pricePerCall: BigInt(priceRaw),
-          });
+          await Promise.race([
+            registerEndpointOnChain({
+              account: walletAddress,
+              endpointId: data.endpoint.endpointId,
+              pricePerCall: BigInt(priceRaw),
+            }),
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error("Wallet prompt timed out")), 30_000)
+            ),
+          ]);
           setFeedback("Link verified & registered on Arc Testnet!");
         } catch (walletErr) {
           setFeedback(
             walletErr instanceof Error
-              ? `Link created on ArcGate! (On-chain step skipped: ${walletErr.message.slice(0, 70)})`
-              : "Link created on ArcGate!"
+              ? `Link is live on ArcGate! (On-chain step skipped: ${walletErr.message.slice(0, 75)})`
+              : "Link is live on ArcGate!"
           );
         }
+      } else if (walletAddress && usdcBalance === 0n) {
+        setFeedback(
+          "Link is live on ArcGate! Claim free Arc Testnet USDC from 'Get Testnet USDC' above to also register it on-chain."
+        );
       } else {
         setFeedback("Your new ArcGate paid link is live and ready to test!");
       }
 
-      setGeneratedEndpoint(data.endpoint);
       await refreshData();
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Could not create link");
@@ -508,10 +518,11 @@ export default function CreateLinkPage() {
                         className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
                       />
                       <input
-                        type="password"
+                        type="text"
+                        autoComplete="off"
                         value={authSecret}
                         onChange={(e) => setAuthSecret(e.target.value)}
-                        placeholder="Your private key"
+                        placeholder="Paste your API secret/key"
                         className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
                       />
                     </div>
