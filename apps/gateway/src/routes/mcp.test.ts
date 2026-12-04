@@ -148,5 +148,15 @@ describe("MCP Tool Gateway (/mcp) & Auto-Generated Manifests", () => {
       tool: { name: string };
     };
     expect(manifest.tool.name).toBe("ngn-fx-rates");
+
+    const wellKnown = await app.request("/.well-known/mcp.json");
+    expect(wellKnown.status).toBe(200);
+    const wkJson = (await wellKnown.json()) as {
+      mcpEndpoint: string;
+      payment: { protocol: string };
+      tools: Array<{ name: string }>;
+    };
+    expect(wkJson.payment.protocol).toBe("x402");
+    expect(wkJson.tools[0].name).toBe("ngn-fx-rates");
   });
 });

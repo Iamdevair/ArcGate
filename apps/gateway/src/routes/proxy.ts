@@ -185,10 +185,11 @@ export async function executeMeteredCall(
   let upstreamIsJson = true;
 
   try {
+    const authHeaderName = endpoint.originAuthHeader || "x-arcgate-secret";
     const upstreamRes = await fetchImpl(targetUrl, {
       method,
       headers: {
-        "x-arcgate-secret": endpoint.originSecret,
+        [authHeaderName]: endpoint.originSecret,
         "x-arcgate-session-id": session.sessionId,
         "x-arcgate-buyer": session.buyer,
         ...(hasBody ? { "content-type": "application/json" } : {}),

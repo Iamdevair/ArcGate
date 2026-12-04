@@ -20,6 +20,8 @@ export function createApiRoutes(opts: {
     const body = (await c.req.json()) as {
       originUrl?: string;
       method?: HttpMethod;
+      originAuthHeader?: string;
+      originSecret?: string;
     };
     if (!body.originUrl) {
       return c.json({ error: "originUrl is required" }, 400);
@@ -27,13 +29,19 @@ export function createApiRoutes(opts: {
     const result = await runOriginLockPreflight({
       originUrl: body.originUrl,
       method: body.method ?? "GET",
+      authHeader: body.originAuthHeader,
+      authSecret: body.originSecret,
       fetchImpl: opts.fetchImpl,
     });
     return c.json(result, 200);
   });
 
   router.get("/endpoints", (c) => {
-    const list = opts.store.listEndpoints().map(({ originSecret: _s, ...pub }) => pub);
+    const creator = c.req.query("creator");
+    const excludeDemo = c.req.query("excludeDemo") === "true";
+    const list = opts.store
+      .listEndpoints({ creator, excludeDemo })
+      .map(({ originSecret: _s, ...pub }) => pub);
     return c.json({ endpoints: list });
   });
 
@@ -45,6 +53,7 @@ export function createApiRoutes(opts: {
       creator?: `0x${string}`;
       originUrl?: string;
       method?: HttpMethod;
+      originAuthHeader?: string;
       originSecret?: string;
       pricePerCallUsdc?: string;
       mode?: "edge_proxy" | "direct";
@@ -59,16 +68,26 @@ export function createApiRoutes(opts: {
     }
 
     const method = body.method ?? "GET";
+    const isBuiltInDemoOrigin = body.originUrl.includes("/mock-origin/");
+    const authHeader = body.originAuthHeader?.trim() || "x-arcgate-secret";
+    const resolvedSecret =
+      body.originSecret?.trim() ||
+      (isBuiltInDemoOrigin
+        ? process.env.DEMO_ORIGIN_SECRET ?? "arcgate-demo-origin-lock-secret"
+        : `ag_sec_${randomBytes(18).toString("hex")}`);
+
     const preflight = await runOriginLockPreflight({
       originUrl: body.originUrl,
       method,
+      authHeader,
+      authSecret: body.originSecret?.trim() || (isBuiltInDemoOrigin ? resolvedSecret : undefined),
       fetchImpl: opts.fetchImpl,
     });
 
     if (preflight.status === "blocked") {
       return c.json(
         {
-          error: "Origin-Lock Preflight BLOCKED activation",
+          error: preflight.reason,
           preflight,
         },
         422
@@ -83,12 +102,11 @@ export function createApiRoutes(opts: {
       creator: body.creator,
       originUrl: body.originUrl,
       method,
-      originSecret:
-        body.originSecret ??
-        process.env.DEMO_ORIGIN_SECRET ??
-        "arcgate-demo-origin-lock-secret",
+      originAuthHeader: authHeader,
+      originSecret: resolvedSecret,
       pricePerCallUsdc: body.pricePerCallUsdc,
       active: true,
+      isDemo: false,
       mode: body.mode ?? "edge_proxy",
       preflight,
       createdAt: new Date().toISOString(),
@@ -97,11 +115,20 @@ export function createApiRoutes(opts: {
 
     opts.store.upsertEndpoint(record);
     const { originSecret: _hidden, ...pub } = record;
-    return c.json({ endpoint: pub, preflight }, 201);
+    return c.json(
+      {
+        endpoint: pub,
+        preflight,
+        // Returned once on creation so creators can paste it into their backend if needed
+        generatedSecret: body.originSecret?.trim() ? undefined : resolvedSecret,
+      },
+      201
+    );
   });
 
   router.get("/sessions", (c) => {
-    return c.json({ sessions: opts.store.listSessions() });
+    const buyer = c.req.query("buyer");
+    return c.json({ sessions: opts.store.listSessions({ buyer }) });
   });
 
   router.post("/sessions", async (c) => {
@@ -179,7 +206,8 @@ export function createApiRoutes(opts: {
 
   router.get("/receipts", (c) => {
     const sessionId = c.req.query("sessionId");
-    return c.json({ receipts: opts.store.listReceipts(sessionId) });
+    const buyer = c.req.query("buyer");
+    return c.json({ receipts: opts.store.listReceipts({ sessionId, buyer }) });
   });
 
   return router;

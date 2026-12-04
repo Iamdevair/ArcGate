@@ -1,3 +1,5 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { keccak256, toBytes } from "viem";
 import type {
   CallReceipt,
@@ -5,13 +7,60 @@ import type {
   SessionMandate,
 } from "@arcgate/shared";
 
+interface PersistedState {
+  endpoints: EndpointRecord[];
+  sessions: SessionMandate[];
+  receipts: CallReceipt[];
+}
+
 export class ArcGateStore {
   private endpoints = new Map<string, EndpointRecord>();
   private sessions = new Map<string, SessionMandate>();
   private receipts: CallReceipt[] = [];
+  private readonly persistPath?: string;
+
+  constructor(opts?: { persistPath?: string }) {
+    this.persistPath = opts?.persistPath;
+    if (this.persistPath) {
+      this.load();
+    }
+  }
+
+  private load() {
+    if (!this.persistPath || !existsSync(this.persistPath)) return;
+    try {
+      const raw = readFileSync(this.persistPath, "utf8");
+      const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      for (const ep of parsed.endpoints ?? []) {
+        this.endpoints.set(ep.slug, ep);
+      }
+      for (const s of parsed.sessions ?? []) {
+        this.sessions.set(s.sessionId.toLowerCase(), s);
+      }
+      this.receipts = parsed.receipts ?? [];
+    } catch {
+      // Corrupt or empty snapshot; start clean
+    }
+  }
+
+  private save() {
+    if (!this.persistPath) return;
+    try {
+      mkdirSync(dirname(this.persistPath), { recursive: true });
+      const payload: PersistedState = {
+        endpoints: Array.from(this.endpoints.values()),
+        sessions: Array.from(this.sessions.values()),
+        receipts: this.receipts,
+      };
+      writeFileSync(this.persistPath, JSON.stringify(payload, null, 2), "utf8");
+    } catch {
+      // Best-effort persistence
+    }
+  }
 
   upsertEndpoint(record: EndpointRecord): EndpointRecord {
     this.endpoints.set(record.slug, record);
+    this.save();
     return record;
   }
 
@@ -19,12 +68,21 @@ export class ArcGateStore {
     return this.endpoints.get(slug);
   }
 
-  listEndpoints(): EndpointRecord[] {
-    return Array.from(this.endpoints.values());
+  listEndpoints(filter?: { creator?: string; excludeDemo?: boolean }): EndpointRecord[] {
+    let list = Array.from(this.endpoints.values());
+    if (filter?.creator) {
+      const target = filter.creator.toLowerCase();
+      list = list.filter((e) => e.creator.toLowerCase() === target);
+    }
+    if (filter?.excludeDemo) {
+      list = list.filter((e) => !e.isDemo);
+    }
+    return list;
   }
 
   upsertSession(mandate: SessionMandate): SessionMandate {
     this.sessions.set(mandate.sessionId.toLowerCase(), mandate);
+    this.save();
     return mandate;
   }
 
@@ -32,8 +90,13 @@ export class ArcGateStore {
     return this.sessions.get(sessionId.toLowerCase());
   }
 
-  listSessions(): SessionMandate[] {
-    return Array.from(this.sessions.values());
+  listSessions(filter?: { buyer?: string }): SessionMandate[] {
+    let list = Array.from(this.sessions.values());
+    if (filter?.buyer) {
+      const target = filter.buyer.toLowerCase();
+      list = list.filter((s) => s.buyer.toLowerCase() === target);
+    }
+    return list;
   }
 
   addReceipt(receipt: CallReceipt): CallReceipt {
@@ -41,19 +104,31 @@ export class ArcGateStore {
     if (this.receipts.length > 500) {
       this.receipts.pop();
     }
+    this.save();
     return receipt;
   }
 
-  listReceipts(sessionId?: string): CallReceipt[] {
-    if (!sessionId) return [...this.receipts];
-    const target = sessionId.toLowerCase();
-    return this.receipts.filter((r) => r.sessionId.toLowerCase() === target);
+  listReceipts(filter?: string | { sessionId?: string; buyer?: string }): CallReceipt[] {
+    if (!filter) return [...this.receipts];
+    if (typeof filter === "string") {
+      const target = filter.toLowerCase();
+      return this.receipts.filter((r) => r.sessionId.toLowerCase() === target);
+    }
+    let list = [...this.receipts];
+    if (filter.sessionId) {
+      const sid = filter.sessionId.toLowerCase();
+      list = list.filter((r) => r.sessionId.toLowerCase() === sid);
+    }
+    if (filter.buyer) {
+      const buyer = filter.buyer.toLowerCase();
+      const buyerSessionIds = new Set(
+        this.listSessions({ buyer }).map((s) => s.sessionId.toLowerCase())
+      );
+      list = list.filter((r) => buyerSessionIds.has(r.sessionId.toLowerCase()));
+    }
+    return list;
   }
 
-  /**
-   * Atomically reserve & charge `amountUsdc` from a session if within cap.
-   * Returns `{ ok: true, remainingUsdc }` or `{ ok: false, remainingUsdc }`.
-   */
   chargeSession(
     sessionId: string,
     amountUsdc: bigint
@@ -71,6 +146,7 @@ export class ArcGateStore {
     const newSpent = spent + amountUsdc;
     s.spentUsdc = newSpent.toString();
     s.callsCount += 1;
+    this.save();
     return { ok: true, remainingUsdc: max - newSpent };
   }
 
@@ -82,6 +158,7 @@ export class ArcGateStore {
     if (!s) return { unspentUsdc: 0n };
     const unspent = BigInt(s.maxSpendUsdc) - BigInt(s.spentUsdc);
     s.closed = true;
+    this.save();
     return { session: s, unspentUsdc: unspent };
   }
 }

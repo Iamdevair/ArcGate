@@ -11,15 +11,15 @@ interface MirrorCardProps {
 }
 
 /**
- * Cursor-reactive liquid-glass mirror surface with specular chrome reflection
- * and optional subtle 3D perspective tilt.
+ * Bright frosted-glass mirror card with cursor-reactive prismatic sheen
+ * and optional gentle 3D tilt.
  */
 export function MirrorCard({
   id,
   children,
   className = "",
   tilt = false,
-  glowColor = "rgba(56, 189, 248, 0.16)",
+  glowColor = "rgba(37, 99, 235, 0.12)",
 }: MirrorCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x: 50, y: 0, active: false });
@@ -34,8 +34,8 @@ export function MirrorCard({
     setPos({ x, y, active: true });
 
     if (tilt) {
-      const ry = ((x - 50) / 50) * 4.5;
-      const rx = -((y - 50) / 50) * 4.5;
+      const ry = ((x - 50) / 50) * 3.5;
+      const rx = -((y - 50) / 50) * 3.5;
       setRotate({ rx, ry });
     }
   }
@@ -59,21 +59,21 @@ export function MirrorCard({
           ? "transform 120ms ease-out"
           : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
-      className={`mirror-surface overflow-hidden rounded-2xl ${className}`}
+      className={`mirror-glass overflow-hidden rounded-3xl ${className}`}
     >
-      {/* Dynamic specular light reflection following pointer */}
+      {/* Cursor-reactive prismatic reflection */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           opacity: pos.active ? 1 : 0,
-          background: `radial-gradient(420px circle at ${pos.x}% ${pos.y}%, ${glowColor}, transparent 62%)`,
+          background: `radial-gradient(380px circle at ${pos.x}% ${pos.y}%, ${glowColor}, transparent 65%)`,
         }}
       />
-      {/* Top chrome hairline sheen */}
+      {/* Top specular glass highlight */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"
       />
       <div className="relative z-10">{children}</div>
     </div>

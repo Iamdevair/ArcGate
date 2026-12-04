@@ -18,6 +18,8 @@ import {
 export const GATEWAY_URL =
   process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:4020";
 
+export const CIRCLE_FAUCET_URL = "https://faucet.circle.com";
+
 export const ARC_RPC_URL =
   process.env.NEXT_PUBLIC_ARC_TESTNET_RPC_URL ||
   "https://rpc.testnet.arc.network";
@@ -137,7 +139,7 @@ export async function approveAndCreateOnChainSession(params: {
     functionName: "approve",
     args: [VAULT_ADDRESS, params.maxSpendUsdc],
   });
-  await publicClient.waitForTransactionReceipt({ hash: approveTx });
+  await publicClient.waitForTransactionReceipt({ hash: approveTx, timeout: 25_000 });
 
   const sessionTx = await wallet.writeContract({
     address: VAULT_ADDRESS,
@@ -150,7 +152,7 @@ export async function approveAndCreateOnChainSession(params: {
       params.expiresAt,
     ],
   });
-  await publicClient.waitForTransactionReceipt({ hash: sessionTx });
+  await publicClient.waitForTransactionReceipt({ hash: sessionTx, timeout: 25_000 });
   return sessionTx;
 }
 
@@ -166,7 +168,7 @@ export async function registerEndpointOnChain(params: {
     functionName: "registerEndpoint",
     args: [params.endpointId, params.pricePerCall],
   });
-  await publicClient.waitForTransactionReceipt({ hash: txHash });
+  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 25_000 });
   return txHash;
 }
 
@@ -181,7 +183,7 @@ export async function refundSessionOnChain(params: {
     functionName: "refundSession",
     args: [params.sessionId],
   });
-  await publicClient.waitForTransactionReceipt({ hash: txHash });
+  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 25_000 });
   return txHash;
 }
 
@@ -192,6 +194,6 @@ export async function withdrawCreatorEarningsOnChain(account: `0x${string}`) {
     abi: arcGateVaultAbi,
     functionName: "withdrawCreatorEarnings",
   });
-  await publicClient.waitForTransactionReceipt({ hash: txHash });
+  await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 25_000 });
   return txHash;
 }

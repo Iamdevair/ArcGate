@@ -20,6 +20,7 @@ onchain/.arc-studio/
 .env.local
 .env.*.local
 
-# Logs & OS
+# Logs, local DB & OS
 *.log
 .DS_Store
+apps/gateway/data/

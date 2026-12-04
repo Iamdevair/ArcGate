@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -5,14 +7,35 @@ import {
   ARCGATE_TREASURY_ADDRESS,
   ARCGATE_VAULT_ADDRESS,
   ARC_TESTNET_CHAIN_ID,
+  ARC_TESTNET_USDC_ADDRESS,
 } from "@arcgate/shared";
 import { createApiRoutes } from "./routes/api.js";
 import { createDemoOriginRoutes } from "./routes/demo-origin.js";
-import { createManifestRoutes } from "./routes/manifests.js";
+import { buildMcpToolDefinition, createManifestRoutes } from "./routes/manifests.js";
 import { createMcpRoutes } from "./routes/mcp.js";
 import { createProxyRoutes } from "./routes/proxy.js";
 import { ArcVaultSettler } from "./services/settler.js";
 import { ArcGateStore, deriveEndpointId } from "./services/store.js";
+
+function loadRootEnv() {
+  const candidates = [resolve(process.cwd(), ".env"), resolve(process.cwd(), "../../.env")];
+  for (const p of candidates) {
+    if (!existsSync(p)) continue;
+    const lines = readFileSync(p, "utf8").split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eq = trimmed.indexOf("=");
+      if (eq === -1) continue;
+      const k = trimmed.slice(0, eq).trim();
+      const v = trimmed.slice(eq + 1).trim();
+      if (!(k in process.env)) {
+        process.env[k] = v;
+      }
+    }
+    break;
+  }
+}
 
 export interface AppOptions {
   store?: ArcGateStore;
@@ -45,6 +68,29 @@ export function createApp(opts: AppOptions = {}) {
     })
   );
 
+  // Machine-readable autonomous AI agent discovery manifest
+  app.get("/.well-known/mcp.json", (c) => {
+    const tools = store
+      .listEndpoints()
+      .filter((e) => e.active)
+      .map(buildMcpToolDefinition);
+    return c.json({
+      schemaVersion: "1.0",
+      serverName: "arcgate-mcp-gateway",
+      mcpEndpoint: `${gatewayOrigin}/mcp`,
+      transport: "streamable-http",
+      payment: {
+        protocol: "x402",
+        scheme: "arcgate-vault-v1",
+        network: "arc-testnet",
+        chainId: ARC_TESTNET_CHAIN_ID,
+        vaultAddress: ARCGATE_VAULT_ADDRESS,
+        asset: ARC_TESTNET_USDC_ADDRESS,
+      },
+      tools,
+    });
+  });
+
   // Built-in demo protected regional FX origin (plus unprotected & 500 test routes)
   app.route("/mock-origin", createDemoOriginRoutes());
 
@@ -62,7 +108,7 @@ export function createApp(opts: AppOptions = {}) {
   // MCP Tool Gateway (/mcp)
   app.route("/mcp", createMcpRoutes({ store, settler, jwtSecret, fetchImpl }));
 
-  if (opts.seedDemoEndpoint) {
+  if (opts.seedDemoEndpoint && !store.getEndpoint("ngn-fx-rates")) {
     store.upsertEndpoint({
       slug: "ngn-fx-rates",
       endpointId: deriveEndpointId("ngn-fx-rates"),
@@ -72,19 +118,23 @@ export function createApp(opts: AppOptions = {}) {
       creator: ARCGATE_TREASURY_ADDRESS,
       originUrl: `${gatewayOrigin}/mock-origin/fx-rates`,
       method: "GET",
+      originAuthHeader: "x-arcgate-secret",
       originSecret:
         process.env.DEMO_ORIGIN_SECRET ?? "arcgate-demo-origin-lock-secret",
       pricePerCallUsdc: "10000", // $0.01 USDC
       active: true,
+      isDemo: true,
       mode: "edge_proxy",
       preflight: {
         status: "passed",
         httpStatus: 401,
         checkedUrl: `${gatewayOrigin}/mock-origin/fx-rates`,
         method: "GET",
-        reason:
-          "Origin rejected unauthenticated GET probe with HTTP 401. Origin-Lock verified.",
+        reason: "Verified locked JSON API (8 fields detected).",
         checkedAt: new Date().toISOString(),
+        verifiedApi: true,
+        isJsonApi: true,
+        detectedFields: ["pair", "officialMidRate", "parallelP2pBid", "parallelP2pAsk"],
       },
       createdAt: new Date().toISOString(),
       inputSchema: {
@@ -108,8 +158,12 @@ const isDirectRun =
   (process.argv[1].endsWith("index.ts") || process.argv[1].endsWith("index.js"));
 
 if (isDirectRun) {
+  loadRootEnv();
   const port = Number(process.env.GATEWAY_PORT ?? 4020);
+  const persistPath = resolve(process.cwd(), "data/arcgate-store.json");
+  const store = new ArcGateStore({ persistPath });
   const app = createApp({
+    store,
     seedDemoEndpoint: true,
     gatewayOrigin: `http://localhost:${port}`,
   });

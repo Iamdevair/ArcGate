@@ -82,4 +82,43 @@ describe("Origin-Lock Preflight Validator", () => {
     expect(data.pair).toBe("USDC-NGN");
     expect(data.parallelP2pAsk).toBeGreaterThan(data.parallelP2pBid);
   });
+
+  it("verifies real JSON API on Probe 2 and blocks HTML webpages", async () => {
+    const htmlRes = await runOriginLockPreflight({
+      originUrl: "https://example.com/landing",
+      method: "GET",
+      authHeader: "x-api-key",
+      authSecret: "sk_live_123",
+      fetchImpl: async (_url, init) => {
+        const headers = init?.headers as Record<string, string> | undefined;
+        if (!headers?.["x-api-key"]) return new Response("Locked", { status: 401 });
+        return new Response("<!DOCTYPE html><html><body>Hi</body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        });
+      },
+    });
+    expect(htmlRes.status).toBe("blocked");
+    expect(htmlRes.isJsonApi).toBe(false);
+
+    const jsonRes = await runOriginLockPreflight({
+      originUrl: "https://api.example.com/rates",
+      method: "GET",
+      authHeader: "x-api-key",
+      authSecret: "sk_live_123",
+      fetchImpl: async (_url, init) => {
+        const headers = init?.headers as Record<string, string> | undefined;
+        if (headers?.["x-api-key"] !== "sk_live_123") {
+          return new Response("Unauthorized", { status: 401 });
+        }
+        return new Response(JSON.stringify({ pair: "USDC-NGN", rate: 1620 }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      },
+    });
+    expect(jsonRes.status).toBe("passed");
+    expect(jsonRes.verifiedApi).toBe(true);
+    expect(jsonRes.detectedFields).toEqual(["pair", "rate"]);
+  });
 });

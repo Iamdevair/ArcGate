@@ -9,6 +9,10 @@ export interface PreflightResult {
   method: HttpMethod;
   reason: string;
   checkedAt: string;
+  /** True when authenticated Probe 2 confirmed a real JSON/API response (not an HTML webpage) */
+  verifiedApi?: boolean;
+  isJsonApi?: boolean;
+  detectedFields?: string[];
 }
 
 export interface EndpointRecord {
@@ -19,11 +23,14 @@ export interface EndpointRecord {
   creator: `0x${string}`;
   originUrl: string;
   method: HttpMethod;
-  /** Secret sent to creator origin as `x-arcgate-secret` in Edge Proxy Mode */
+  /** Header name used to authenticate against the creator origin (e.g. x-arcgate-secret, x-api-key, Authorization) */
+  originAuthHeader?: string;
+  /** Secret or API key sent to creator origin */
   originSecret: string;
   /** Raw USDC units (6 decimals), e.g. 10000 = $0.01 */
   pricePerCallUsdc: string;
   active: boolean;
+  isDemo?: boolean;
   mode: "edge_proxy" | "direct";
   preflight: PreflightResult;
   createdAt: string;
