@@ -27,6 +27,10 @@ export interface EndpointRecord {
   originAuthHeader?: string;
   /** Secret or API key sent to creator origin */
   originSecret: string;
+  /** True when the creator's private API key is embedded in the originUrl itself (e.g. Alchemy RPC) */
+  keyInUrl?: boolean;
+  /** Optional sample query string (GET) or JSON body (POST) pre-filled for buyers on /try */
+  sampleInput?: string;
   /** Raw USDC units (6 decimals), e.g. 10000 = $0.01 */
   pricePerCallUsdc: string;
   active: boolean;

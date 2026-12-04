@@ -45,8 +45,10 @@ export default function CreateLinkPage() {
   const [method, setMethod] = useState<"GET" | "POST">("GET");
   const [priceUsd, setPriceUsd] = useState("0.01");
   const [useExistingKey, setUseExistingKey] = useState(false);
+  const [keyInUrl, setKeyInUrl] = useState(false);
   const [authHeader, setAuthHeader] = useState("x-arcgate-secret");
   const [authSecret, setAuthSecret] = useState("");
+  const [sampleInput, setSampleInput] = useState("");
   const [showExamples, setShowExamples] = useState(false);
 
   // Flow states (step-by-step, never hangs!)
@@ -154,7 +156,9 @@ export default function CreateLinkPage() {
           originUrl: originUrl.trim(),
           method,
           pricePerCallUsdc: priceRaw,
-          ...(useExistingKey && authSecret.trim()
+          keyInUrl: useExistingKey && keyInUrl,
+          sampleInput: sampleInput.trim() || undefined,
+          ...(useExistingKey && !keyInUrl && authSecret.trim()
             ? { originAuthHeader: authHeader.trim(), originSecret: authSecret.trim() }
             : {}),
         }),
@@ -271,13 +275,17 @@ export default function CreateLinkPage() {
       };
 
       const isPost = generatedEndpoint.method === "POST";
-      const callRes = await fetch(`${GATEWAY_URL}/p/${generatedEndpoint.slug}`, {
+      const qs =
+        !isPost && generatedEndpoint.sampleInput
+          ? `?${generatedEndpoint.sampleInput.replace(/^\?/, "")}`
+          : "";
+      const callRes = await fetch(`${GATEWAY_URL}/p/${generatedEndpoint.slug}${qs}`, {
         method: generatedEndpoint.method,
         headers: {
           Authorization: `Bearer ${session.subKey}`,
           ...(isPost ? { "content-type": "application/json" } : {}),
         },
-        ...(isPost ? { body: "{}" } : {}),
+        ...(isPost ? { body: generatedEndpoint.sampleInput || "{}" } : {}),
       });
       const raw = (await callRes.json()) as unknown;
       const summaryFields: Array<[string, string]> = [];
@@ -501,24 +509,70 @@ export default function CreateLinkPage() {
                     />
                   </label>
                   {useExistingKey && (
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <input
-                        value={authHeader}
-                        onChange={(e) => setAuthHeader(e.target.value)}
-                        placeholder="Header (e.g. x-api-key)"
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
-                      />
-                      <input
-                        type="text"
-                        autoComplete="off"
-                        value={authSecret}
-                        onChange={(e) => setAuthSecret(e.target.value)}
-                        placeholder="Paste your API secret/key"
-                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
-                      />
+                    <div className="mt-3 space-y-2.5">
+                      <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setKeyInUrl(false)}
+                          className={`rounded-md px-2.5 py-1 transition ${
+                            !keyInUrl ? "bg-blue-600 text-white" : "text-slate-600"
+                          }`}
+                        >
+                          Key in Header
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setKeyInUrl(true)}
+                          className={`rounded-md px-2.5 py-1 transition ${
+                            keyInUrl ? "bg-blue-600 text-white" : "text-slate-600"
+                          }`}
+                        >
+                          Key in URL (e.g. Alchemy)
+                        </button>
+                      </div>
+                      {!keyInUrl ? (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <input
+                            value={authHeader}
+                            onChange={(e) => setAuthHeader(e.target.value)}
+                            placeholder="Header (e.g. x-arcgate-secret)"
+                            className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                          <input
+                            type="text"
+                            autoComplete="off"
+                            value={authSecret}
+                            onChange={(e) => setAuthSecret(e.target.value)}
+                            placeholder="Paste your API secret/key"
+                            className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-slate-500">
+                          Your private URL key will be hidden behind your ArcGate link.
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
+
+                {/* Optional Sample Input (Pre-filled for Buyers & Used for Verification) */}
+                <label className="block">
+                  <span className="text-xs font-semibold text-slate-700">
+                    Sample Input for Callers{" "}
+                    <span className="font-normal text-slate-400">(optional, pre-filled on Try &amp; Pay)</span>
+                  </span>
+                  <input
+                    value={sampleInput}
+                    onChange={(e) => setSampleInput(e.target.value)}
+                    placeholder={
+                      method === "POST"
+                        ? '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'
+                        : "city=nairobi"
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono text-xs text-slate-800 shadow-2xs outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  />
+                </label>
 
                 <label className="block">
                   <span className="text-xs font-semibold text-slate-700">

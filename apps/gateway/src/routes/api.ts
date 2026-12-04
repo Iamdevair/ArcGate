@@ -56,6 +56,8 @@ export function createApiRoutes(opts: {
       method?: HttpMethod;
       originAuthHeader?: string;
       originSecret?: string;
+      keyInUrl?: boolean;
+      sampleInput?: string;
       pricePerCallUsdc?: string;
       mode?: "edge_proxy" | "direct";
       inputSchema?: Record<string, unknown>;
@@ -82,10 +84,13 @@ export function createApiRoutes(opts: {
       method,
       authHeader,
       authSecret: body.originSecret?.trim() || (isBuiltInDemoOrigin ? resolvedSecret : undefined),
+      keyInUrl: Boolean(body.keyInUrl),
+      sampleInput: body.sampleInput?.trim() || undefined,
       fetchImpl: opts.fetchImpl,
     });
 
-    if (preflight.status === "blocked" || (body.originSecret?.trim() && preflight.status === "warning")) {
+    // Strict gate: NEVER create/show an ArcGate link unless verification passes!
+    if (preflight.status !== "passed") {
       return c.json(
         {
           error: preflight.reason,
@@ -105,6 +110,8 @@ export function createApiRoutes(opts: {
       method,
       originAuthHeader: authHeader,
       originSecret: resolvedSecret,
+      keyInUrl: Boolean(body.keyInUrl),
+      sampleInput: body.sampleInput?.trim() || undefined,
       pricePerCallUsdc: body.pricePerCallUsdc,
       active: true,
       isDemo: false,
@@ -120,8 +127,8 @@ export function createApiRoutes(opts: {
       {
         endpoint: pub,
         preflight,
-        // Returned once on creation so creators can paste it into their backend if needed
-        generatedSecret: body.originSecret?.trim() ? undefined : resolvedSecret,
+        generatedSecret:
+          body.keyInUrl || body.originSecret?.trim() ? undefined : resolvedSecret,
       },
       201
     );

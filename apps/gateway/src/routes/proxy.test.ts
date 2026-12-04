@@ -98,16 +98,29 @@ describe("Edge Proxy (/p/:slug), x402 Challenges & Direct Mode SDK", () => {
       }),
     });
 
-    // Register protected 500 error endpoint ($0.01/call)
-    await app.request("/api/endpoints", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        slug: "flaky-api",
-        creator: CREATOR,
-        originUrl: "http://localhost:4020/mock-origin/error-500",
-        pricePerCallUsdc: "10000",
-      }),
+    // Seed a registered endpoint that later starts throwing upstream 500s
+    store.upsertEndpoint({
+      slug: "flaky-api",
+      endpointId: deriveEndpointId("flaky-api"),
+      name: "Flaky API",
+      description: "Simulates an upstream 500 error",
+      creator: CREATOR,
+      originUrl: "http://localhost:4020/mock-origin/error-500",
+      method: "GET",
+      originAuthHeader: "x-arcgate-secret",
+      originSecret: "arcgate-demo-origin-lock-secret",
+      pricePerCallUsdc: "10000",
+      active: true,
+      mode: "edge_proxy",
+      preflight: {
+        status: "passed",
+        httpStatus: 401,
+        checkedUrl: "http://localhost:4020/mock-origin/error-500",
+        method: "GET",
+        reason: "Verified",
+        checkedAt: new Date().toISOString(),
+      },
+      createdAt: new Date().toISOString(),
     });
 
     // Create a $0.02 capped mandate (2 calls max) for ngn-fx

@@ -141,6 +141,11 @@ export default function TryAndPayPage() {
   const selectedEndpoint =
     endpoints.find((e) => e.slug === selectedSlug) ?? endpoints[0] ?? null;
 
+  // Auto-prefill creator's sampleInput whenever the selected link changes!
+  useEffect(() => {
+    setCustomInput(selectedEndpoint?.sampleInput ?? "");
+  }, [selectedEndpoint?.slug, selectedEndpoint?.sampleInput]);
+
   async function startBudget(useWallet: boolean) {
     if (!selectedEndpoint) return;
     setStepLabel(
@@ -600,16 +605,23 @@ export default function TryAndPayPage() {
                     <option value="USDC-ZAR">South Africa (ZAR)</option>
                   </select>
                 ) : (
-                  <input
-                    value={customInput}
-                    onChange={(e) => setCustomInput(e.target.value)}
-                    placeholder={
-                      selectedEndpoint?.method === "POST"
-                        ? 'Optional JSON body, e.g. {"city":"Lagos"}'
-                        : "Optional params, e.g. city=Lagos"
-                    }
-                    className="w-64 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
-                  />
+                  <div className="flex flex-col items-end">
+                    <input
+                      value={customInput}
+                      onChange={(e) => setCustomInput(e.target.value)}
+                      placeholder={
+                        selectedEndpoint?.method === "POST"
+                          ? 'Optional JSON body, e.g. {"city":"Lagos"}'
+                          : "Optional params, e.g. city=Lagos"
+                      }
+                      className="w-72 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
+                    />
+                    {selectedEndpoint?.sampleInput && (
+                      <span className="mt-1 text-[10px] text-blue-600">
+                        Pre-filled example from creator — edit freely
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
 

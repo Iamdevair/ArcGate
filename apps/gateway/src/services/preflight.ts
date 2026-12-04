@@ -6,19 +6,48 @@ export interface PreflightOptions {
   /** Optional header name & secret for Probe 2 (authenticated API authenticity verification) */
   authHeader?: string;
   authSecret?: string;
+  /** True when the private API key is embedded directly inside originUrl (e.g. Alchemy /v2/<key>) */
+  keyInUrl?: boolean;
+  /** Optional sample query string (GET) or JSON body (POST) to verify real API response */
+  sampleInput?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
 
+function buildTargetUrl(originUrl: string, method: HttpMethod, sampleInput?: string): string {
+  if (method !== "GET" || !sampleInput?.trim()) return originUrl;
+  const qs = sampleInput.trim().replace(/^\?/, "");
+  return `${originUrl}${originUrl.includes("?") ? "&" : "?"}${qs}`;
+}
+
+function isHtmlPayload(contentType: string, rawText: string): boolean {
+  const ct = contentType.toLowerCase();
+  const trimmed = rawText.trim().toLowerCase();
+  return ct.includes("text/html") || trimmed.startsWith("<!doctype") || trimmed.startsWith("<html");
+}
+
+function inspectApiPayload(contentType: string, rawText: string) {
+  let isJsonApi = contentType.toLowerCase().includes("application/json");
+  let detectedFields: string[] = [];
+  try {
+    const parsed = JSON.parse(rawText) as unknown;
+    isJsonApi = true;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      detectedFields = Object.keys(parsed as Record<string, unknown>).slice(0, 8);
+    }
+  } catch {
+    // non-JSON plain text/CSV API
+  }
+  return { isJsonApi, detectedFields };
+}
+
 /**
  * 2-Step Automated Origin Verification:
- * Probe 1 (Unauthenticated): Probes the exact URL + HTTP method WITHOUT auth.
- *   - 2xx -> BLOCKED (origin is open; anyone could bypass payment)
- *   - 401 / 403 -> Lock verified! Proceeds to Probe 2 if credentials are provided.
- *   - 404 / 405 / 5xx / network error -> WARNING.
- * Probe 2 (Authenticated, invisible to users): Calls WITH the creator's auth header & secret.
- *   - Confirms upstream returns 2xx AND real API JSON (blocks HTML marketing pages).
- *   - Extracts top-level JSON fields (`detectedFields`) to verify authenticity.
+ * - Standard / Header-Locked API:
+ *   Probe 1 (No auth header): MUST reject with 401/403 (2xx is BLOCKED).
+ *   Probe 2 (With auth header + optional sampleInput): MUST return 2xx real API data (blocks HTML).
+ * - Key-in-URL Private API (e.g. Alchemy RPC):
+ *   Probes with sampleInput and confirms 2xx real JSON/API data (blocks HTML & errors).
  */
 export async function runOriginLockPreflight(
   opts: PreflightOptions
@@ -28,6 +57,8 @@ export async function runOriginLockPreflight(
     method,
     authHeader = "x-arcgate-secret",
     authSecret,
+    keyInUrl = false,
+    sampleInput,
     timeoutMs = 5000,
     fetchImpl = fetch,
   } = opts;
@@ -64,13 +95,72 @@ export async function runOriginLockPreflight(
 
   try {
     const hasBody = method === "POST" || method === "PUT" || method === "PATCH";
-    const res = await fetchImpl(originUrl, {
+    const targetUrl = buildTargetUrl(originUrl, method, sampleInput);
+    const bodyPayload = hasBody ? sampleInput?.trim() || "{}" : undefined;
+
+    // Mode 1: Private Key embedded in URL (e.g., Alchemy RPC)
+    if (keyInUrl) {
+      const res = await fetchImpl(targetUrl, {
+        method,
+        headers: {
+          "user-agent": "ArcGate-Verifier/1.0",
+          ...(hasBody ? { "content-type": "application/json" } : {}),
+        },
+        ...(hasBody ? { body: bodyPayload } : {}),
+        redirect: "manual",
+        signal: controller.signal,
+      });
+
+      const ct = res.headers.get("content-type") ?? "";
+      const rawText = await res.text();
+
+      if (isHtmlPayload(ct, rawText)) {
+        return {
+          status: "blocked",
+          httpStatus: res.status,
+          checkedUrl: originUrl,
+          method,
+          reason: "This link returned a webpage (HTML) instead of an API response.",
+          checkedAt,
+          verifiedApi: false,
+          isJsonApi: false,
+        };
+      }
+
+      if (res.status >= 200 && res.status < 300) {
+        const { isJsonApi, detectedFields } = inspectApiPayload(ct, rawText);
+        return {
+          status: "passed",
+          httpStatus: res.status,
+          checkedUrl: originUrl,
+          method,
+          reason: `Verified private API (${detectedFields.length} fields detected). Your URL key will stay hidden behind ArcGate.`,
+          checkedAt,
+          verifiedApi: true,
+          isJsonApi,
+          detectedFields,
+        };
+      }
+
+      return {
+        status: "warning",
+        httpStatus: res.status,
+        checkedUrl: originUrl,
+        method,
+        reason: `API returned HTTP ${res.status}. Add a valid Sample Input (e.g. JSON body for POST) and try again.`,
+        checkedAt,
+        verifiedApi: false,
+      };
+    }
+
+    // Mode 2: Standard Header-Locked API — Probe 1 (Unauthenticated)
+    const res = await fetchImpl(targetUrl, {
       method,
       headers: {
         "user-agent": "ArcGate-Verifier/1.0",
         ...(hasBody ? { "content-type": "application/json" } : {}),
       },
-      ...(hasBody ? { body: "{}" } : {}),
+      ...(hasBody ? { body: bodyPayload } : {}),
       redirect: "manual",
       signal: controller.signal,
     });
@@ -81,7 +171,7 @@ export async function runOriginLockPreflight(
         httpStatus: res.status,
         checkedUrl: originUrl,
         method,
-        reason: `This link responded HTTP ${res.status} without authentication. Protect it first so visitors cannot bypass payment.`,
+        reason: `This link responded HTTP ${res.status} without authentication. Protect it first (or select 'Key in URL' if your private key is inside the URL).`,
         checkedAt,
         verifiedApi: false,
       };
@@ -93,7 +183,7 @@ export async function runOriginLockPreflight(
         httpStatus: res.status,
         checkedUrl: originUrl,
         method,
-        reason: `Link returned HTTP ${res.status} during check. Verify the URL and HTTP method.`,
+        reason: `Link returned HTTP ${res.status} during verification. Check the URL, method, and Sample Input.`,
         checkedAt,
         verifiedApi: false,
       };
@@ -101,22 +191,22 @@ export async function runOriginLockPreflight(
 
     // Probe 1 passed (401/403). Run Probe 2 if authSecret is provided.
     if (authSecret) {
-      const authRes = await fetchImpl(originUrl, {
+      const authRes = await fetchImpl(targetUrl, {
         method,
         headers: {
           "user-agent": "ArcGate-Verifier/1.0",
           [authHeader]: authSecret,
           ...(hasBody ? { "content-type": "application/json" } : {}),
         },
-        ...(hasBody ? { body: "{}" } : {}),
+        ...(hasBody ? { body: bodyPayload } : {}),
         redirect: "manual",
         signal: controller.signal,
       });
 
-      const contentType = (authRes.headers.get("content-type") ?? "").toLowerCase();
+      const contentType = authRes.headers.get("content-type") ?? "";
       const rawText = await authRes.text();
 
-      if (contentType.includes("text/html") || rawText.trim().startsWith("<!DOCTYPE") || rawText.trim().startsWith("<html")) {
+      if (isHtmlPayload(contentType, rawText)) {
         return {
           status: "blocked",
           httpStatus: authRes.status,
@@ -131,18 +221,7 @@ export async function runOriginLockPreflight(
       }
 
       if (authRes.status >= 200 && authRes.status < 300) {
-        let isJsonApi = contentType.includes("application/json");
-        let detectedFields: string[] = [];
-        try {
-          const parsed = JSON.parse(rawText) as unknown;
-          isJsonApi = true;
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            detectedFields = Object.keys(parsed as Record<string, unknown>).slice(0, 8);
-          }
-        } catch {
-          // Non-JSON API (e.g. plain text or CSV) still allowed if not HTML
-        }
-
+        const { isJsonApi, detectedFields } = inspectApiPayload(contentType, rawText);
         return {
           status: "passed",
           httpStatus: res.status,
@@ -158,17 +237,15 @@ export async function runOriginLockPreflight(
         };
       }
 
-      if (authRes.status === 401 || authRes.status === 403) {
-        return {
-          status: "warning",
-          httpStatus: authRes.status,
-          checkedUrl: originUrl,
-          method,
-          reason: `Link is locked (${res.status}), but rejected the provided ${authHeader} key (${authRes.status}). Check your key or add the generated secret to your backend.`,
-          checkedAt,
-          verifiedApi: false,
-        };
-      }
+      return {
+        status: "warning",
+        httpStatus: authRes.status,
+        checkedUrl: originUrl,
+        method,
+        reason: `Link is locked (${res.status}), but rejected or errored on the authenticated check (HTTP ${authRes.status}). Check your key and Sample Input.`,
+        checkedAt,
+        verifiedApi: false,
+      };
     }
 
     return {
