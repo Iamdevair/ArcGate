@@ -23,11 +23,10 @@ import {
 } from "@arcgate/shared";
 import { MirrorCard } from "@/components/MirrorCard";
 import { TopNav } from "@/components/TopNav";
+import { useWallet } from "@/components/WalletProvider";
 import {
   GATEWAY_URL,
   approveAndCreateOnChainSession,
-  connectBrowserWallet,
-  fetchWalletBalances,
   getExplorerTxUrl,
   refundSessionOnChain,
 } from "@/lib/arc";
@@ -48,8 +47,7 @@ interface QuotePayload {
 }
 
 export default function TryAndPayPage() {
-  const [walletAddress, setWalletAddress] = useState<`0x${string}` | null>(null);
-  const [usdcBalance, setUsdcBalance] = useState<bigint>(0n);
+  const { walletAddress, refreshBalances } = useWallet();
   const [endpoints, setEndpoints] = useState<Omit<EndpointRecord, "originSecret">[]>([]);
   const [sessions, setSessions] = useState<SessionMandate[]>([]);
   const [receipts, setReceipts] = useState<CallReceipt[]>([]);
@@ -106,10 +104,9 @@ export default function TryAndPayPage() {
     }
 
     if (walletAddress) {
-      const bal = await fetchWalletBalances(walletAddress);
-      setUsdcBalance(bal.usdcBalance);
+      await refreshBalances();
     }
-  }, [walletAddress]);
+  }, [walletAddress, refreshBalances]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -118,18 +115,6 @@ export default function TryAndPayPage() {
     }
     void refreshData();
   }, [refreshData]);
-
-  async function handleConnect() {
-    try {
-      const addr = await connectBrowserWallet();
-      setWalletAddress(addr);
-      setActiveSessionId(null);
-      const bal = await fetchWalletBalances(addr);
-      setUsdcBalance(bal.usdcBalance);
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Could not connect wallet");
-    }
-  }
 
   const activeSession =
     sessions.find((s) => s.sessionId === activeSessionId) ??
@@ -373,11 +358,7 @@ export default function TryAndPayPage() {
       />
       <div aria-hidden="true" className="arc-light-grid pointer-events-none fixed inset-0 z-0" />
 
-      <TopNav
-        walletAddress={walletAddress}
-        usdcBalance={usdcBalance}
-        onConnect={handleConnect}
-      />
+      <TopNav />
 
       <main className="relative z-10 mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8">
         {!gatewayOnline && (
