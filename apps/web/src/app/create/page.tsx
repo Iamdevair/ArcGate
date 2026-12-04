@@ -45,6 +45,7 @@ export default function CreateLinkPage() {
   // Simple creator form
   const [name, setName] = useState("Lagos Exchange Rates");
   const [originUrl, setOriginUrl] = useState(`${GATEWAY_URL}/mock-origin/fx-rates`);
+  const [method, setMethod] = useState<"GET" | "POST">("GET");
   const [priceUsd, setPriceUsd] = useState("0.01");
   const [useExistingKey, setUseExistingKey] = useState(false);
   const [authHeader, setAuthHeader] = useState("x-api-key");
@@ -72,8 +73,7 @@ export default function CreateLinkPage() {
   const [arcGateTestResult, setArcGateTestResult] = useState<{
     status: number;
     cost: string;
-    pair?: string;
-    rate?: number;
+    summaryFields: Array<[string, string]>;
   } | null>(null);
   const [testingDirect, setTestingDirect] = useState(false);
   const [testingArcGate, setTestingArcGate] = useState(false);
@@ -157,7 +157,7 @@ export default function CreateLinkPage() {
           name: name.trim(),
           creator: walletAddress ?? ARCGATE_TREASURY_ADDRESS,
           originUrl: originUrl.trim(),
-          method: "GET",
+          method,
           pricePerCallUsdc: priceRaw,
           ...(useExistingKey && authSecret.trim()
             ? { originAuthHeader: authHeader.trim(), originSecret: authSecret.trim() }
@@ -265,21 +265,29 @@ export default function CreateLinkPage() {
         session: { subKey: string };
       };
 
-      const callRes = await fetch(
-        `${GATEWAY_URL}/p/${generatedEndpoint.slug}?pair=USDC-NGN`,
-        {
-          headers: { Authorization: `Bearer ${session.subKey}` },
+      const isPost = generatedEndpoint.method === "POST";
+      const callRes = await fetch(`${GATEWAY_URL}/p/${generatedEndpoint.slug}`, {
+        method: generatedEndpoint.method,
+        headers: {
+          Authorization: `Bearer ${session.subKey}`,
+          ...(isPost ? { "content-type": "application/json" } : {}),
+        },
+        ...(isPost ? { body: "{}" } : {}),
+      });
+      const raw = (await callRes.json()) as unknown;
+      const summaryFields: Array<[string, string]> = [];
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 4)) {
+          summaryFields.push([
+            k,
+            typeof v === "object" && v !== null ? JSON.stringify(v) : String(v),
+          ]);
         }
-      );
-      const body = (await callRes.json()) as {
-        pair?: string;
-        parallelP2pAsk?: number;
-      };
+      }
       setArcGateTestResult({
         status: callRes.status,
         cost: formatUsdc(callRes.headers.get("x-arcgate-cost-usdc") ?? "0"),
-        pair: body.pair,
-        rate: body.parallelP2pAsk,
+        summaryFields,
       });
     } catch {
       setFeedback("Could not test link — make sure the local gateway is running.");
@@ -447,9 +455,27 @@ export default function CreateLinkPage() {
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-semibold text-slate-700">
-                    2. Paste your API link
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-700">
+                      2. Paste your API link
+                    </span>
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+                      {(["GET", "POST"] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setMethod(m)}
+                          className={`rounded-md px-2 py-0.5 transition ${
+                            method === m
+                              ? "bg-white text-blue-700 shadow-2xs"
+                              : "text-slate-500 hover:text-slate-800"
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <input
                     required
                     value={originUrl}
@@ -713,18 +739,27 @@ export default function CreateLinkPage() {
                         <div className="flex items-center justify-between font-semibold text-emerald-700">
                           <span className="inline-flex items-center gap-1">
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            Paid ${arcGateTestResult.cost}
+                            {arcGateTestResult.status >= 200 && arcGateTestResult.status < 300
+                              ? `Paid $${arcGateTestResult.cost}`
+                              : `Error ${arcGateTestResult.status} ($0.00)`}
                           </span>
-                          <span className="font-mono text-slate-500">
-                            {arcGateTestResult.pair ?? "Live"}
+                          <span className="font-mono text-slate-400">
+                            HTTP {arcGateTestResult.status}
                           </span>
                         </div>
-                        {arcGateTestResult.rate && (
-                          <div className="mt-2 font-display text-lg font-bold text-slate-900">
-                            ₦{arcGateTestResult.rate.toLocaleString()}
-                            <span className="ml-1.5 text-xs font-normal text-slate-500">
-                              per USDC
-                            </span>
+                        {arcGateTestResult.summaryFields.length > 0 && (
+                          <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+                            {arcGateTestResult.summaryFields.map(([k, v]) => (
+                              <div
+                                key={k}
+                                className="truncate rounded-lg bg-slate-50 px-2 py-1.5"
+                              >
+                                <div className="text-[10px] text-slate-400">{k}</div>
+                                <div className="truncate font-mono text-[11px] font-semibold text-slate-800">
+                                  {v}
+                                </div>
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>

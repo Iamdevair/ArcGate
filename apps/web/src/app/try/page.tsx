@@ -28,6 +28,7 @@ import {
   approveAndCreateOnChainSession,
   connectBrowserWallet,
   fetchWalletBalances,
+  getExplorerTxUrl,
   refundSessionOnChain,
 } from "@/lib/arc";
 
@@ -57,6 +58,7 @@ export default function TryAndPayPage() {
   const [selectedSlug, setSelectedSlug] = useState("ngn-fx-rates");
   const [budgetUsd, setBudgetUsd] = useState("1.00");
   const [pair, setPair] = useState("USDC-NGN");
+  const [customInput, setCustomInput] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [stepLabel, setStepLabel] = useState<string | null>(null);
   const [coinAnimating, setCoinAnimating] = useState(false);
@@ -194,24 +196,49 @@ export default function TryAndPayPage() {
     setTimeout(() => setCoinAnimating(false), 1000);
   }
 
+  const isFxDemo =
+    selectedEndpoint?.slug === "ngn-fx-rates" ||
+    selectedEndpoint?.originUrl?.includes("/mock-origin/fx-rates");
+
   async function callPaidLink(withoutPaying = false) {
     const slug = activeSession?.endpointSlug ?? selectedSlug;
+    const ep = endpoints.find((e) => e.slug === slug) ?? selectedEndpoint;
+    const method = ep?.method ?? "GET";
+    const queryStr = isFxDemo
+      ? `?pair=${encodeURIComponent(pair)}`
+      : method === "GET" && customInput.trim()
+      ? `?${customInput.trim().replace(/^\?/, "")}`
+      : "";
+
     setStepLabel("Calling link...");
     setNotice(null);
     try {
-      const res = await fetch(`${GATEWAY_URL}/p/${slug}?pair=${encodeURIComponent(pair)}`, {
-        headers:
-          !withoutPaying && activeSession
+      const res = await fetch(`${GATEWAY_URL}/p/${slug}${queryStr}`, {
+        method,
+        headers: {
+          ...(!withoutPaying && activeSession
             ? { Authorization: `Bearer ${activeSession.subKey}` }
-            : {},
+            : {}),
+          ...(method === "POST" ? { "content-type": "application/json" } : {}),
+        },
+        ...(method === "POST" ? { body: customInput.trim() || "{}" } : {}),
       });
-      const data = (await res.json()) as QuotePayload;
+      const text = await res.text();
+      let data: unknown = text;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        // plain text response
+      }
       if (res.ok) triggerCoinPulse();
       setLastResult({
         title: withoutPaying ? "Tried Without Paying" : "Paid Link Call",
         status: res.status,
         paid: formatUsdc(res.headers.get("x-arcgate-cost-usdc") ?? "0"),
-        quote: data,
+        quote:
+          data && typeof data === "object" && !Array.isArray(data)
+            ? (data as QuotePayload)
+            : undefined,
         raw: data,
       });
       await refreshData();
@@ -569,16 +596,29 @@ export default function TryAndPayPage() {
                   </p>
                 </div>
 
-                <select
-                  value={pair}
-                  onChange={(e) => setPair(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
-                >
-                  <option value="USDC-NGN">Nigeria (NGN)</option>
-                  <option value="USDC-KES">Kenya (KES)</option>
-                  <option value="USDC-GHS">Ghana (GHS)</option>
-                  <option value="USDC-ZAR">South Africa (ZAR)</option>
-                </select>
+                {isFxDemo ? (
+                  <select
+                    value={pair}
+                    onChange={(e) => setPair(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
+                  >
+                    <option value="USDC-NGN">Nigeria (NGN)</option>
+                    <option value="USDC-KES">Kenya (KES)</option>
+                    <option value="USDC-GHS">Ghana (GHS)</option>
+                    <option value="USDC-ZAR">South Africa (ZAR)</option>
+                  </select>
+                ) : (
+                  <input
+                    value={customInput}
+                    onChange={(e) => setCustomInput(e.target.value)}
+                    placeholder={
+                      selectedEndpoint?.method === "POST"
+                        ? 'Optional JSON body, e.g. {"city":"Lagos"}'
+                        : "Optional params, e.g. city=Lagos"
+                    }
+                    className="w-64 rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-xs text-slate-800 outline-none focus:border-blue-500"
+                  />
+                )}
               </div>
 
               {/* Animated Payment Flow Strip */}
@@ -697,6 +737,29 @@ export default function TryAndPayPage() {
                         </div>
                       </div>
                     </div>
+                  ) : lastResult.status >= 200 &&
+                    lastResult.status < 300 &&
+                    lastResult.raw &&
+                    typeof lastResult.raw === "object" &&
+                    !Array.isArray(lastResult.raw) ? (
+                    <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                      {Object.entries(lastResult.raw as Record<string, unknown>)
+                        .slice(0, 6)
+                        .map(([k, v]) => (
+                          <div key={k} className="rounded-xl bg-slate-50 p-3">
+                            <div className="text-[11px] font-medium text-slate-500">{k}</div>
+                            <div className="mt-0.5 truncate font-mono text-xs font-bold text-slate-900">
+                              {typeof v === "object" && v !== null
+                                ? JSON.stringify(v)
+                                : String(v)}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  ) : lastResult.status >= 200 && lastResult.status < 300 ? (
+                    <p className="mt-3 text-sm font-medium text-emerald-700">
+                      Success! Data delivered. Click &ldquo;Details&rdquo; to inspect the full payload.
+                    </p>
                   ) : (
                     <p className="mt-3 text-sm text-slate-600">
                       {lastResult.status === 402
@@ -746,7 +809,17 @@ export default function TryAndPayPage() {
                           {r.source === "mcp_tool" ? "AI Assistant" : "Direct Call"}
                         </span>
                       </div>
-                      <div className="font-semibold">
+                      <div className="flex items-center gap-2 font-semibold">
+                        {r.settlementTxHash && (
+                          <a
+                            href={getExplorerTxUrl(r.settlementTxHash)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded bg-blue-50 px-2 py-0.5 font-mono text-[10px] text-blue-700 hover:underline"
+                          >
+                            On-Chain Tx ↗
+                          </a>
+                        )}
                         {r.billable ? (
                           <span className="text-emerald-700">
                             Paid ${formatUsdc(r.costUsdc)}
